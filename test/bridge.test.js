@@ -440,6 +440,22 @@ test('pickRandomCountry returns a country or null', () => {
   assert.equal(pickRandomCountry([], () => 0), null);
 });
 
+test('config payload includes Explorer countries for the chat announcer', () => {
+  const bridge = makeTestBridge({
+    countries: [
+      { name: 'Portugal', slug: 'portugal' },
+      { name: 'Japan', slug: 'japan' }
+    ]
+  });
+
+  const payload = bridge.getConfigPayload();
+  assert.deepEqual(payload.countries, [
+    { name: 'Portugal', slug: 'portugal' },
+    { name: 'Japan', slug: 'japan' }
+  ]);
+  assert.ok(Array.isArray(payload.maps));
+});
+
 test('Random country uses the Explorer country list', () => {
   const bridge = makeTestBridge({
     countries: [

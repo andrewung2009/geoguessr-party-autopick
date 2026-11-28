@@ -100,6 +100,18 @@ The userscript uses your existing GeoGuessr browser session. No cookies or passw
 
 These are GeoGuessr's internal web endpoints. They can change without notice. The script reports failures in the overlay and in Discord instead of failing silently.
 
+### Automatic map + mode chat message
+
+When the host starts a party game, the host's userscript sends one message to the GeoGuessr chat:
+
+```
+Map: A Community World | Mode: NMPZ
+```
+
+The message uses the same in-game chat websocket topic that GeoGuessr's own chat box uses. It is sent by the party owner's browser only, so other players running the wheel script do not duplicate it. The game's final settings are read at start time, so locked defaults are reflected (`AMW` always shows `Move`, `ASW` always shows `NMPZ`) and Blink shows `Blink (0.1s)`.
+
+The toggle is in **GG Autopick -> Settings -> Announce the map and mode in GeoGuessr chat when a game starts** (on by default).
+
 ## Command format
 
 ```

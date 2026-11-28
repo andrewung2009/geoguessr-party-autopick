@@ -1,19 +1,19 @@
 // ==UserScript==
 // @name         GeoGuessr Wheel Autopick
 // @namespace    https://geoguessr-party-autopick.local/wheel
-// @version      1.6.0
+// @version      1.7.0
 // @description  Apply a GeoGuessr party map and mode from a Wheel of Names result.
 // @updateURL    https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
 // @downloadURL  https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
-// @match        https://www.geoguessr.com/party*
-// @match        https://geoguessr.com/party*
+// @match        https://www.geoguessr.com/*
+// @match        https://geoguessr.com/*
 // @match        https://wheelofnames.com/*
 // @match        https://www.wheelofnames.com/*
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
 // @grant        GM_addStyle
-// @run-at       document-idle
+// @run-at       document-start
 // @noframes
 // ==/UserScript==
 
@@ -23,7 +23,7 @@
   const IS_WHEEL = /(^|\.)wheelofnames\.com$/i.test(location.hostname);
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
 
-  const SCRIPT_VERSION = '1.6.0';
+  const SCRIPT_VERSION = '1.7.0';
   const MAPS = __MAP_DATA__;
   const COUNTRIES = __COUNTRIES_DATA__;
   const COUNTRY_COUNT = __COUNTRY_COUNT__;
@@ -65,7 +65,13 @@
     mapResult: 'ggWheelMapResult',
     modeResult: 'ggWheelModeResult',
     lastRandom: 'ggWheelLastRandom',
-    copyData: 'ggWheelCopyData'
+    copyData: 'ggWheelCopyData',
+    announceEnabled: 'ggWheelAnnounceOnStart',
+    partyState: 'ggWheelPartyState',
+    selfId: 'ggWheelSelfId',
+    announcePending: 'ggWheelAnnouncePending',
+    announced: 'ggWheelAnnounced',
+    lastApplied: 'ggWheelLastApplied'
   };
 
   let mapCache = readObjectValue(KEYS.mapCache, {});
@@ -634,6 +640,24 @@
       throw new Error(message);
     }
 
+    const announcedMapId = appliedMapId || next.mapSlug || '';
+    const announcedMapName =
+      appliedMapName || resolvePartyMapName(announcedMapId, null) || null;
+    setValue(KEYS.lastApplied, {
+      partyId: party.partyId || '',
+      mapId: announcedMapId,
+      mapName: announcedMapName,
+      modeLabel: mode ? modeLabel(mode) : null,
+      settings: next,
+      at: Date.now()
+    });
+    applyPartySnapshot({
+      partyId: party.partyId,
+      owner: party.owner,
+      gameSettings: next,
+      partySettings: party.partySettings
+    });
+
     const parts = [];
     parts.push(map ? `Map: ${appliedMapName}` : 'Map: unchanged');
     parts.push(mode ? `Mode: ${modeLabel(mode)}` : 'Mode: unchanged');
@@ -707,8 +731,13 @@
     root.innerHTML = `
       <span id="ggw-geo-dot" class="ggw-dot"></span>
       <span id="ggw-geo-text">Wheel Autopick ready</span>
+      <button id="ggw-announce-toggle" type="button">Chat: on</button>
     `;
     document.body.appendChild(root);
+    document.getElementById('ggw-announce-toggle').addEventListener('click', () => {
+      setAnnounceEnabled(!announceEnabled());
+    });
+    updateAnnounceToggle();
   }
 
   function showGeoStatus(result) {
@@ -721,9 +750,492 @@
     dot.className = `ggw-dot ${result.ok ? 'ggw-ok' : 'ggw-bad'}`;
   }
 
+  // ---- Party chat announcer ------------------------------------------------
+  const ANNOUNCE_SHARED_PREFIX = 'gg-party-announce:';
+  const ANNOUNCE_TTL = 120000;
+  const ANNOUNCE_DEDUPE_TTL = 15 * 60 * 1000;
+
+  let announceSelfId = getValue(KEYS.selfId, '') || '';
+  let announceParty = readObjectValue(KEYS.partyState, null);
+  let announceChatToken = '';
+  let announceSendInFlight = false;
+  let announceContextPromise = null;
+  const announceChatTokens = new Map();
+
+  function announceEnabled() {
+    return getValue(KEYS.announceEnabled, true) !== false;
+  }
+
+  function setAnnounceEnabled(value) {
+    setValue(KEYS.announceEnabled, Boolean(value));
+    updateAnnounceToggle();
+  }
+
+  function updateAnnounceToggle() {
+    const button = document.getElementById('ggw-announce-toggle');
+    if (!button) return;
+    const enabled = announceEnabled();
+    button.textContent = enabled ? 'Chat: on' : 'Chat: off';
+    button.title = enabled
+      ? 'Map and mode are announced in GeoGuessr chat when a game starts'
+      : 'Chat announcement is off';
+  }
+
+  function applyPartySnapshot(party) {
+    if (!party || typeof party !== 'object') return;
+    const owner = party.owner && typeof party.owner === 'object' ? party.owner : {};
+    const snapshot = {
+      partyId: String(party.partyId || ''),
+      ownerId: String(party.ownerId || owner.userId || owner.id || ''),
+      gameSettings:
+        party.gameSettings && typeof party.gameSettings === 'object' ? party.gameSettings : {},
+      partySettings:
+        party.partySettings && typeof party.partySettings === 'object' ? party.partySettings : {},
+      updatedAt: Date.now()
+    };
+
+    if (
+      !snapshot.partyId &&
+      !snapshot.ownerId &&
+      Object.keys(snapshot.gameSettings).length === 0
+    ) {
+      return;
+    }
+
+    announceParty = snapshot;
+    setValue(KEYS.partyState, snapshot);
+  }
+
+  function rememberSelfId(value) {
+    const id = String(value || '').trim();
+    if (!id) return;
+    announceSelfId = id;
+    setValue(KEYS.selfId, id);
+  }
+
+  function isHostForParty() {
+    if (announceParty && announceParty.ownerId && announceSelfId) {
+      return String(announceParty.ownerId) === String(announceSelfId);
+    }
+
+    // If the host identity is still unknown, a very recent applied spin is a
+    // strong signal that this browser is the one hosting the party.
+    const last = readObjectValue(KEYS.lastApplied, null);
+    if (!last || Date.now() - Number(last.at || 0) >= ANNOUNCE_TTL) return false;
+    if (last.partyId && announceParty && announceParty.partyId) {
+      return String(last.partyId) === String(announceParty.partyId);
+    }
+    return true;
+  }
+
+  function ensureAnnounceContext() {
+    if (announceContextPromise) return announceContextPromise;
+
+    announceContextPromise = (async () => {
+      if (!announceSelfId) {
+        try {
+          const response = await apiFetch('/api/v3/profiles');
+          if (response.ok) {
+            const data = await response.json();
+            rememberSelfId(data?.user?.id || data?.id || '');
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+
+      if (!announceParty || !announceParty.partyId) {
+        try {
+          const party = await getActiveParty();
+          if (party) applyPartySnapshot(party);
+        } catch {
+          /* ignore */
+        }
+      }
+    })().finally(() => {
+      announceContextPromise = null;
+    });
+
+    return announceContextPromise;
+  }
+
+  function describeModeFromSettings(settings) {
+    if (!settings || typeof settings !== 'object') return null;
+    if (settings.blinkMode === true) return 'Blink (0.1s)';
+
+    const moving = settings.forbidMoving === true;
+    const zooming = settings.forbidZooming === true;
+    const rotating = settings.forbidRotating === true;
+
+    if (moving && zooming && rotating) return 'NMPZ';
+    if (moving && !zooming && !rotating) return 'NM';
+    if (!moving && !zooming && !rotating) return 'Move';
+
+    const parts = [moving ? 'no move' : 'move'];
+    if (zooming) parts.push('no zoom');
+    if (rotating) parts.push('no rotate');
+    return `Custom (${parts.join(', ')})`;
+  }
+
+  function resolvePartyMapName(mapSlug, lastApplied) {
+    const slug = String(mapSlug || '').trim();
+    if (!slug) return lastApplied?.mapName || null;
+
+    if (
+      lastApplied &&
+      lastApplied.mapId &&
+      String(lastApplied.mapId) === slug &&
+      lastApplied.mapName
+    ) {
+      return lastApplied.mapName;
+    }
+
+    const country = COUNTRIES.find((entry) => entry.slug === slug);
+    if (country) return country.name;
+
+    const map = MAPS.find((entry) => entry.mapId === slug);
+    if (map) return map.geoguessrName || map.shorthand;
+
+    for (const [key, id] of Object.entries(mapCache)) {
+      if (String(id) !== slug) continue;
+      const cachedMap = MAPS.find((entry) => entry.shorthand === key);
+      if (cachedMap) return cachedMap.geoguessrName || cachedMap.shorthand;
+    }
+
+    return slug;
+  }
+
+  function pickAnnouncementSettings() {
+    const last = readObjectValue(KEYS.lastApplied, null);
+    const partySettings = announceParty?.gameSettings;
+    const partyAt = Number(announceParty?.updatedAt || 0);
+    const lastAt = Number(last?.at || 0);
+
+    if (last && last.settings && lastAt >= partyAt) return last.settings;
+    if (
+      partySettings &&
+      typeof partySettings === 'object' &&
+      Object.keys(partySettings).length > 0
+    ) {
+      return partySettings;
+    }
+    return last && last.settings ? last.settings : null;
+  }
+
+  function formatAnnouncement(settings, mapName, fallbackMode) {
+    const mode = describeModeFromSettings(settings) || fallbackMode || '';
+    if (!mapName && !mode) return null;
+    return `Map: ${mapName || 'Unknown'} | Mode: ${mode || 'Unknown'}`;
+  }
+
+  function buildAnnouncementMessage() {
+    const settings = pickAnnouncementSettings();
+    if (!settings) return null;
+
+    const last = readObjectValue(KEYS.lastApplied, null);
+    const mapSlug = String(settings.mapSlug || last?.mapId || '').trim();
+    const mapName = resolvePartyMapName(mapSlug, last);
+    return formatAnnouncement(settings, mapName, last?.modeLabel);
+  }
+
+  function announceStorageKey(key) {
+    return `${ANNOUNCE_SHARED_PREFIX}${String(key || '')}`;
+  }
+
+  function claimAnnouncement(key) {
+    if (!key) return false;
+    try {
+      const storageKey = announceStorageKey(key);
+      const existing = Number(localStorage.getItem(storageKey) || 0);
+      if (existing && Date.now() - existing < ANNOUNCE_DEDUPE_TTL) return false;
+      localStorage.setItem(storageKey, String(Date.now()));
+      return true;
+    } catch {
+      return true;
+    }
+  }
+
+  function releaseAnnouncement(key) {
+    try {
+      localStorage.removeItem(announceStorageKey(key));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function alreadyAnnounced(key) {
+    if (!key) return false;
+    try {
+      const value = Number(localStorage.getItem(announceStorageKey(key)) || 0);
+      if (value && Date.now() - value < ANNOUNCE_DEDUPE_TTL) return true;
+    } catch {
+      /* ignore */
+    }
+
+    const announced = readObjectValue(KEYS.announced, {});
+    const value = Number(announced[key] || 0);
+    return Boolean(value && Date.now() - value < ANNOUNCE_DEDUPE_TTL);
+  }
+
+  function rememberAnnounced(key) {
+    if (!key) return;
+    const announced = readObjectValue(KEYS.announced, {});
+    announced[key] = Date.now();
+    for (const [id, at] of Object.entries(announced)) {
+      if (!at || Date.now() - Number(at) > ANNOUNCE_DEDUPE_TTL) delete announced[id];
+    }
+    setValue(KEYS.announced, announced);
+  }
+
+  function sendChatMessage(info, text) {
+    if (!info || !info.topic) return false;
+    const socket = info.socket;
+    if (!socket || socket.readyState !== 1) return false;
+
+    try {
+      socket.send(
+        JSON.stringify({
+          code: 'ChatMessage',
+          topic: info.topic,
+          payload: text,
+          accessToken: info.accessToken || announceChatToken || '',
+          client: 'web'
+        })
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function maybeSendPending(info) {
+    if (announceSendInFlight) return;
+    announceSendInFlight = true;
+
+    try {
+      const pending = readObjectValue(KEYS.announcePending, null);
+      if (!pending || pending.sent) return;
+      if (Date.now() - Number(pending.at || 0) > ANNOUNCE_TTL) {
+        setValue(KEYS.announcePending, null);
+        return;
+      }
+      if (!announceEnabled()) return;
+
+      if (!isHostForParty()) {
+        await ensureAnnounceContext();
+        if (!isHostForParty()) return;
+      }
+
+      if (alreadyAnnounced(pending.key)) {
+        setValue(KEYS.announcePending, null);
+        return;
+      }
+
+      let message = pending.message;
+      if (!message) {
+        message = buildAnnouncementMessage();
+        if (message) setValue(KEYS.announcePending, { ...pending, message });
+      }
+      if (!message) return;
+
+      if (!claimAnnouncement(pending.key)) {
+        setValue(KEYS.announcePending, null);
+        return;
+      }
+
+      if (sendChatMessage(info, message)) {
+        rememberAnnounced(pending.key);
+        setValue(KEYS.announcePending, null);
+      } else {
+        releaseAnnouncement(pending.key);
+      }
+    } finally {
+      announceSendInFlight = false;
+    }
+  }
+
+  function handlePartyGameStarted(payload) {
+    if (!announceEnabled()) return;
+
+    const key =
+      String(payload?.lobbyId || payload?.gameId || '').trim() ||
+      String(announceParty?.partyId || '');
+    if (!key) return;
+
+    const existing = readObjectValue(KEYS.announcePending, null);
+    if (existing && existing.key === key && Date.now() - Number(existing.at || 0) < ANNOUNCE_TTL) {
+      return;
+    }
+    if (alreadyAnnounced(key)) return;
+
+    setValue(KEYS.announcePending, {
+      key,
+      partyId: announceParty?.partyId || '',
+      message: buildAnnouncementMessage(),
+      at: Date.now(),
+      sent: false
+    });
+  }
+
+  function parseSocketJson(data) {
+    if (typeof data !== 'string' || !data) return null;
+    try {
+      return JSON.parse(data.replace(/\u001e+$/g, ''));
+    } catch {
+      return null;
+    }
+  }
+
+  function parseSocketPayload(payload) {
+    if (payload && typeof payload === 'object') return payload;
+    if (typeof payload !== 'string' || !payload) return null;
+    try {
+      return JSON.parse(payload);
+    } catch {
+      return null;
+    }
+  }
+
+  function chatTokenForTopic(topic) {
+    if (announceChatTokens.has(topic)) {
+      return announceChatTokens.get(topic) || announceChatToken;
+    }
+
+    const parts = String(topic || '').split(':');
+    if (parts.length >= 4) {
+      const base = parts.slice(0, 4).join(':');
+      if (announceChatTokens.has(base)) {
+        return announceChatTokens.get(base) || announceChatToken;
+      }
+    }
+
+    return announceChatToken;
+  }
+
+  function handleOutgoingSocketFrame(socket, data) {
+    const message = parseSocketJson(data);
+    if (!message || typeof message !== 'object') return;
+
+    const topic = typeof message.topic === 'string' ? message.topic : '';
+    if (message.code !== 'Subscribe' || !topic) return;
+
+    if (topic.startsWith('self:')) {
+      rememberSelfId(topic.slice(5).split(':')[0]);
+      return;
+    }
+
+    if (!topic.startsWith('chat:')) return;
+
+    if (message.accessToken) {
+      announceChatToken = message.accessToken;
+      announceChatTokens.set(topic, message.accessToken);
+    }
+  }
+
+  function handleIncomingSocketFrame(socket, data) {
+    const message = parseSocketJson(data);
+    if (!message || typeof message !== 'object') return;
+
+    if (message.code === 'Subscribed') {
+      const topic = typeof message.topic === 'string' ? message.topic : '';
+      if (topic.startsWith('chat:InGame:')) {
+        const info = {
+          topic,
+          accessToken: chatTokenForTopic(topic),
+          socket
+        };
+        // Prefer the all-chat topic (no team suffix). A suffixed team topic
+        // waits longer so the all-chat confirmation can win the race.
+        const delay = topic.split(':').length > 4 ? 2500 : 1200;
+        setTimeout(() => {
+          maybeSendPending(info);
+        }, delay);
+      }
+      return;
+    }
+
+    if (message.code === 'PartyUpdated') {
+      const party = parseSocketPayload(message.payload);
+      if (party) applyPartySnapshot(party);
+    } else if (message.code === 'PartyGameStarted') {
+      const payload = parseSocketPayload(message.payload);
+      if (payload) handlePartyGameStarted(payload);
+    }
+  }
+
+  function getPageWindow() {
+    try {
+      return typeof unsafeWindow !== 'undefined' && unsafeWindow ? unsafeWindow : window;
+    } catch {
+      return window;
+    }
+  }
+
+  function installAnnouncerHooks() {
+    if (!IS_GEO) return;
+
+    const pageWindow = getPageWindow();
+    const WebSocketCtor = pageWindow && pageWindow.WebSocket;
+    if (!WebSocketCtor || !WebSocketCtor.prototype) return;
+
+    const proto = WebSocketCtor.prototype;
+    if (proto.__ggWheelAnnouncerHooked) return;
+    proto.__ggWheelAnnouncerHooked = true;
+
+    const originalSend = proto.send;
+    proto.send = function (data) {
+      const result = originalSend.apply(this, arguments);
+      try {
+        handleOutgoingSocketFrame(this, data);
+      } catch {
+        /* never break GeoGuessr */
+      }
+      return result;
+    };
+
+    const originalAddEventListener = proto.addEventListener;
+    const messageWrappers = new WeakMap();
+    proto.addEventListener = function (type, listener, options) {
+      if (type === 'message' && typeof listener === 'function') {
+        const wrapped = function (event) {
+          try {
+            if (event && event.data) handleIncomingSocketFrame(this, event.data);
+          } catch {
+            /* never break GeoGuessr */
+          }
+          return listener.apply(this, arguments);
+        };
+        messageWrappers.set(listener, wrapped);
+        return originalAddEventListener.call(this, type, wrapped, options);
+      }
+      return originalAddEventListener.apply(this, arguments);
+    };
+
+    const originalRemoveEventListener = proto.removeEventListener;
+    proto.removeEventListener = function (type, listener, options) {
+      const wrapped = type === 'message' ? messageWrappers.get(listener) : null;
+      if (wrapped) {
+        return originalRemoveEventListener.call(this, type, wrapped, options);
+      }
+      return originalRemoveEventListener.apply(this, arguments);
+    };
+  }
+
+  function shouldSeedAnnouncer() {
+    return /^\/(party|duels|team-duels|battle-royale|live-challenge|bullseye)(\/|$)/.test(
+      location.pathname
+    );
+  }
+
+  function bootAnnouncer() {
+    installAnnouncerHooks();
+    if (shouldSeedAnnouncer()) ensureAnnounceContext();
+  }
+
   function bootGeo() {
     startHeartbeat();
     buildGeoBadge();
+    updateAnnounceToggle();
 
     const pending = getValue(KEYS.command, null);
     if (pending) handleWheelCommand(pending);
@@ -1285,6 +1797,19 @@
         box-shadow: 0 8px 24px rgba(0,0,0,.35);
         font-weight: 600;
       }
+      #ggw-announce-toggle {
+        margin-left: 2px;
+        padding: 3px 7px;
+        border: 0;
+        border-radius: 999px;
+        background: #374151;
+        color: #e5e7eb;
+        font: inherit;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #ggw-announce-toggle:hover { background: #4b5563; }
       .ggw-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 700; }
       #ggw-wheel-collapse {
         margin-left: auto;
@@ -1580,11 +2105,14 @@
       return;
     }
 
-    if (IS_GEO) {
+    if (IS_GEO && location.pathname.startsWith('/party')) {
       addWheelStyle();
       bootGeo();
     }
   }
+
+  // The announcer hooks must be in place before GeoGuessr creates its socket.
+  if (IS_GEO) bootAnnouncer();
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot, { once: true });

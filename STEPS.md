@@ -59,6 +59,7 @@ Right-click both messages separately. The bot cannot read earlier DMs.
 1. Install the Tampermonkey extension in Chrome.
 2. Open `userscript/geoguessr-party-autopick.user.js`.
 3. Install it in Tampermonkey.
+4. When you start a party game, the script posts `Map: ... | Mode: ...` in GeoGuessr chat. You can turn this off in **GG Autopick -> Settings**.
 
 ### Bridge secret
 

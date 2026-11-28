@@ -43,6 +43,18 @@ Then rebuild the userscript with `npm run build:wheel`.
 
 Press **Clear** between rounds if you want to drop the previous map and mode.
 
+### Chat announcement
+
+When the host starts the game, the script sends one message to the GeoGuessr in-game chat:
+
+```
+Map: A Community World | Mode: NMPZ
+```
+
+It reads the party's final game settings at start time, so locked defaults and Blink are reported correctly. Only the party owner's browser sends the message, so the other players' copies of the script do not duplicate it.
+
+The small status badge in the party lobby has a **Chat: on/off** button. Click it to disable or re-enable the announcement. It is on by default.
+
 ## Files
 
 ```

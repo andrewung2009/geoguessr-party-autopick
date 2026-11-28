@@ -14,7 +14,7 @@ function loadWheelApi() {
   const built = buildUserscript();
   const source = built.source.replace(
     /\n\}\)\(\);\s*$/,
-    '\n  globalThis.__wheelTest = { parseCommand, buildMapIndex, resolveMap, weightedRandomMap, classifyWheelResult, describeCommand, pickRandomCountry, MAPS, MAP_INDEX, COUNTRIES, COUNTRY_COUNT, SCRIPT_VERSION, CONFIG_FINGERPRINT, CONFIG_MAP_COUNT };\n})();\n'
+    '\n  globalThis.__wheelTest = { parseCommand, buildMapIndex, resolveMap, weightedRandomMap, classifyWheelResult, describeCommand, pickRandomCountry, describeModeFromSettings, resolvePartyMapName, formatAnnouncement, MAPS, MAP_INDEX, COUNTRIES, COUNTRY_COUNT, SCRIPT_VERSION, CONFIG_FINGERPRINT, CONFIG_MAP_COUNT };\n})();\n'
   );
 
   const context = {
@@ -51,9 +51,9 @@ test('generated wheel userscript has a config fingerprint', () => {
   assert.match(api.CONFIG_FINGERPRINT, /^[a-f0-9]{12}$/);
   assert.equal(api.CONFIG_MAP_COUNT, maps.length);
   assert.equal(api.COUNTRY_COUNT, built.countries.length);
-  assert.equal(api.SCRIPT_VERSION, '1.6.0');
+  assert.equal(api.SCRIPT_VERSION, '1.7.0');
   assert.ok(built.source.includes(api.CONFIG_FINGERPRINT));
-  assert.ok(built.source.includes('@version      1.6.0'));
+  assert.ok(built.source.includes('@version      1.7.0'));
 });
 
 test('wheel script embeds the Explorer country list', () => {
@@ -246,4 +246,81 @@ test('random country conditions use the Explorer list', () => {
   assert.equal(details.map, country.name);
   assert.equal(details.randomCountry, true);
   assert.match(details.reason, /Explorer/);
+});
+
+test('announcement mode labels match the party settings', () => {
+  assert.equal(
+    api.describeModeFromSettings({
+      forbidMoving: false,
+      forbidZooming: false,
+      forbidRotating: false
+    }),
+    'Move'
+  );
+  assert.equal(
+    api.describeModeFromSettings({
+      forbidMoving: true,
+      forbidZooming: false,
+      forbidRotating: false
+    }),
+    'NM'
+  );
+  assert.equal(
+    api.describeModeFromSettings({
+      forbidMoving: true,
+      forbidZooming: true,
+      forbidRotating: true
+    }),
+    'NMPZ'
+  );
+  assert.equal(
+    api.describeModeFromSettings({
+      blinkMode: true,
+      forbidMoving: true,
+      forbidZooming: true,
+      forbidRotating: true
+    }),
+    'Blink (0.1s)'
+  );
+  assert.match(
+    api.describeModeFromSettings({
+      forbidMoving: true,
+      forbidZooming: true,
+      forbidRotating: false
+    }),
+    /^Custom/
+  );
+});
+
+test('announcement resolves configured map and Explorer country names', () => {
+  const map = api.MAPS.find((entry) => entry.mapId && (entry.geoguessrName || entry.shorthand));
+  assert.ok(map);
+  assert.equal(api.resolvePartyMapName(map.mapId, null), map.geoguessrName || map.shorthand);
+
+  const country = api.COUNTRIES.find((entry) => entry.slug === 'portugal');
+  assert.ok(country);
+  assert.equal(api.resolvePartyMapName('portugal', null), country.name);
+  assert.equal(api.resolvePartyMapName('unknown-slug', { mapName: 'Last Applied' }), 'unknown-slug');
+});
+
+test('announcement message includes map and mode', () => {
+  assert.equal(
+    api.formatAnnouncement(
+      { forbidMoving: true, forbidZooming: true, forbidRotating: true },
+      'A Community World'
+    ),
+    'Map: A Community World | Mode: NMPZ'
+  );
+  assert.equal(
+    api.formatAnnouncement({ blinkMode: true }, 'A Community World'),
+    'Map: A Community World | Mode: Blink (0.1s)'
+  );
+});
+
+test('wheel script hooks GeoGuessr before its socket starts', () => {
+  assert.ok(built.source.includes('@run-at       document-start'));
+  assert.ok(built.source.includes('@match        https://www.geoguessr.com/*'));
+  assert.ok(built.source.includes("topic.startsWith('chat:InGame:')"));
+  assert.ok(built.source.includes("code: 'ChatMessage'"));
+  assert.ok(built.source.includes('PartyGameStarted'));
 });

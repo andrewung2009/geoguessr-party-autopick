@@ -476,6 +476,10 @@ class Bridge {
   getConfigPayload() {
     return {
       version: 1,
+      countries: this.config.countries.map((country) => ({
+        name: country.name,
+        slug: country.slug
+      })),
       maps: this.config.maps.map((map) => ({
         shorthand: map.shorthand,
         geoguessrName: map.geoguessrName,
