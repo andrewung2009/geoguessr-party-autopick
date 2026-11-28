@@ -155,7 +155,7 @@ When a command starts with `random` and includes a mode, the word `random` is ig
 
 Right-click both messages separately. A Discord app cannot read earlier DM messages on its own.
 
-The remembered mode stays active until another mode is set or the bridge restarts. Map-only messages use this order: explicit mode in that message, then the map's default mode, then the remembered mode. Resolved country IDs are cached in `config/map-cache.json`.
+The remembered mode stays active until another mode is set or the bridge restarts. Maps with a configured default mode are locked to that mode. Maps without a default use the explicit mode first, then the remembered mode. Resolved country IDs are cached in `config/map-cache.json`.
 
 ### Default mode
 
@@ -167,7 +167,7 @@ Each map can have a default mode used when the message only names the map:
 - `ARPZW` -> A Random Pan & Zoom World + NMPZ
 - `50/50` -> 50/50 world + NMPZ
 
-An explicit mode overrides it: `AMW NM` applies NM. Maps with no default mode keep the current movement setting.
+Default modes are locked. `AMW NM` still applies Move, and `ASW Blink` still applies NMPZ. The mode wheel cannot override these maps. Maps with no default mode keep the current movement setting or use an explicit/remembered mode.
 
 To select **A Moving World** by name, use `amw`, `YB`, or `A Moving World NM`; a bare `moving` is treated as the mode.
 

@@ -69,6 +69,7 @@ class Bridge {
     if (parsed.error) return { ok: false, message: parsed.error };
 
     let map = null;
+    const explicitMode = parsed.mode;
     let mode = parsed.mode;
     let modeSource = parsed.mode ? 'explicit' : null;
     let ignoredRandom = false;
@@ -142,9 +143,9 @@ class Bridge {
           mapId
         };
 
-        if (!mode && found.defaultMode) {
+        if (found.defaultMode) {
           mode = found.defaultMode;
-          modeSource = 'default';
+          modeSource = explicitMode ? 'locked' : 'default';
         }
       }
     }
@@ -161,8 +162,8 @@ class Bridge {
       };
     }
 
-    if (modeSource === 'explicit') {
-      this.lastMode = mode;
+    if (explicitMode) {
+      this.lastMode = explicitMode;
     }
 
     return {
@@ -305,7 +306,7 @@ class Bridge {
         mapId: found.mapId || ''
       };
 
-      if (!mode && found.defaultMode) mode = found.defaultMode;
+      if (found.defaultMode) mode = found.defaultMode;
     }
 
     if (!map && !mode) {

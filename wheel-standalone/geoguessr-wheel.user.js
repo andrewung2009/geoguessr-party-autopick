@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoGuessr Wheel Autopick
 // @namespace    https://geoguessr-party-autopick.local/wheel
-// @version      1.5.1
+// @version      1.6.0
 // @description  Apply a GeoGuessr party map and mode from a Wheel of Names result.
 // @updateURL    https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
 // @downloadURL  https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
@@ -23,7 +23,7 @@
   const IS_WHEEL = /(^|\.)wheelofnames\.com$/i.test(location.hostname);
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
 
-  const SCRIPT_VERSION = '1.5.1';
+  const SCRIPT_VERSION = '1.6.0';
   const MAPS = [
   {
     "shorthand": "ACW",
@@ -1478,19 +1478,17 @@
     let finalMode = 'unchanged';
     let reason = 'No mode given; keep the current mode';
 
-    if (isBlink) {
+    if (defaultMode) {
+      finalMode = defaultMode;
+      reason = wheelMode
+        ? `Map default ${defaultMode} is locked; wheel ${wheelMode} ignored`
+        : `Map default ${defaultMode} applied`;
+    } else if (isBlink) {
       finalMode = 'Blink (0.1s + NMPZ)';
-      reason = defaultMode
-        ? `Blink sets 0.1s + NMPZ; overrides default ${defaultMode}`
-        : 'Blink sets 0.1s for both players + NMPZ';
+      reason = 'Blink sets 0.1s for both players + NMPZ';
     } else if (wheelMode) {
       finalMode = wheelMode;
-      reason = defaultMode
-        ? `Explicit ${wheelMode} overrides default ${defaultMode}`
-        : `Explicit ${wheelMode} from the wheel`;
-    } else if (defaultMode) {
-      finalMode = defaultMode;
-      reason = `Map default ${defaultMode} applied`;
+      reason = `Explicit ${wheelMode} from the wheel`;
     }
 
     return {
@@ -1551,12 +1549,15 @@
             key: found.shorthand,
             shorthand: found.shorthand,
             name: found.geoguessrName || found.shorthand,
-            mapId: found.mapId || mapCache[found.shorthand] || ''
+            mapId: found.mapId || mapCache[found.shorthand] || '',
+            defaultMode: found.defaultMode || ''
           };
-          if (!mode && found.defaultMode) mode = found.defaultMode;
+          if (found.defaultMode) mode = found.defaultMode;
         }
       }
     }
+
+    if (map && map.defaultMode) mode = map.defaultMode;
 
     if (!map && !mode) {
       throw new Error(`Could not understand "${text}".`);
@@ -1820,7 +1821,16 @@
     const mapLabel = document.getElementById('ggw-wheel-map');
     const modeLabelEl = document.getElementById('ggw-wheel-mode');
     if (mapLabel) mapLabel.textContent = map ? map.text : 'none';
-    if (modeLabelEl) modeLabelEl.textContent = mode ? mode.text || modeLabel(mode.mode) : 'current';
+
+    let modeText = mode ? mode.text || modeLabel(mode.mode) : 'current';
+    if (map) {
+      const resolved = resolveMap(map.text, MAP_INDEX);
+      if (resolved.map && resolved.map.defaultMode) {
+        modeText = `${modeLabel(resolved.map.defaultMode)} (locked)`;
+      }
+    }
+
+    if (modeLabelEl) modeLabelEl.textContent = modeText;
   }
 
   function getCombinedCommand() {

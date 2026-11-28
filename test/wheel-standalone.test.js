@@ -51,9 +51,9 @@ test('generated wheel userscript has a config fingerprint', () => {
   assert.match(api.CONFIG_FINGERPRINT, /^[a-f0-9]{12}$/);
   assert.equal(api.CONFIG_MAP_COUNT, maps.length);
   assert.equal(api.COUNTRY_COUNT, built.countries.length);
-  assert.equal(api.SCRIPT_VERSION, '1.5.1');
+  assert.equal(api.SCRIPT_VERSION, '1.6.0');
   assert.ok(built.source.includes(api.CONFIG_FINGERPRINT));
-  assert.ok(built.source.includes('@version      1.5.1'));
+  assert.ok(built.source.includes('@version      1.6.0'));
 });
 
 test('wheel script embeds the Explorer country list', () => {
@@ -186,8 +186,15 @@ test('wheel script explains map conditions clearly', () => {
   assert.equal(override.full, 'A 50/50 World (NMPZ)');
   assert.equal(override.defaultMode, 'NMPZ');
   assert.equal(override.wheelMode, 'NM');
-  assert.equal(override.finalMode, 'NM');
-  assert.match(override.reason, /overrides default NMPZ/);
+  assert.equal(override.finalMode, 'NMPZ');
+  assert.match(override.reason, /locked/);
+  assert.match(override.reason, /ignored/);
+
+  const moving = api.describeCommand('AMW NM');
+  assert.equal(moving.defaultMode, 'Move');
+  assert.equal(moving.wheelMode, 'NM');
+  assert.equal(moving.finalMode, 'Move');
+  assert.match(moving.reason, /locked/);
 
   const defaultOnly = api.describeCommand('50/50');
   assert.equal(defaultOnly.defaultMode, 'NMPZ');
@@ -211,8 +218,9 @@ test('wheel script explains map conditions clearly', () => {
 
   const blinkMap = api.describeCommand('50/50 Blink');
   assert.equal(blinkMap.defaultMode, 'NMPZ');
-  assert.equal(blinkMap.finalMode, 'Blink (0.1s + NMPZ)');
-  assert.match(blinkMap.reason, /overrides default NMPZ/);
+  assert.equal(blinkMap.wheelMode, 'Blink (0.1s)');
+  assert.equal(blinkMap.finalMode, 'NMPZ');
+  assert.match(blinkMap.reason, /locked/);
 
   const unlisted = api.describeCommand('Portugal');
   assert.equal(unlisted.listed, false);

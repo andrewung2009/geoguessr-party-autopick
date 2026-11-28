@@ -95,12 +95,12 @@ The panel shows exactly what the wheel result means:
 Map: 50/50
 Full: A 50/50 World (NMPZ)
 Default: NMPZ | Wheel: NM
-Final: NM
-Why: Explicit NM overrides default NMPZ
+Final: NMPZ
+Why: Map default NMPZ is locked; wheel NM ignored
 Aliases: 50 50, 5050, fifty fifty
 ```
 
-So `50/50 NM` is clear: the map's default is NMPZ, but the wheel explicitly selected NM, so the final mode is NM.
+So `50/50 NM` still applies **NMPZ**. The map's locked default wins.
 
 Blink shows:
 
@@ -108,8 +108,8 @@ Blink shows:
 Map: 50/50
 Full: A 50/50 World (NMPZ)
 Default: NMPZ | Wheel: Blink (0.1s)
-Final: Blink (0.1s + NMPZ)
-Why: Blink sets 0.1s + NMPZ; overrides default NMPZ
+Final: NMPZ
+Why: Map default NMPZ is locked; wheel Blink (0.1s) ignored
 Aliases: 50 50, 5050, fifty fifty
 ```
 

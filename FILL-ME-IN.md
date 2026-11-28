@@ -145,7 +145,7 @@ If a map has a **default mode**, a map-only message uses it. For example:
 - `ASW` -> A Skewed World + NMPZ
 - `50/50` -> 50/50 world + NMPZ
 
-An explicit mode still overrides: `AMW NM` applies NM. Set default modes in the **Default mode** column of the Map Editor.
+Default modes are locked: `AMW NM` still applies Move, and `ASW Blink` still applies NMPZ. Set default modes in the **Default mode** column of the Map Editor.
 
 ## If your friend hosts the party
 

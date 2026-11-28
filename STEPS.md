@@ -12,7 +12,7 @@ The bridge starts automatically when you log in to Windows.
 4. Choose **Apps -> Apply to GeoGuessr**.
 5. The GeoGuessr lobby changes to the map + mode. The Discord reply confirms what was applied.
 
-If the message only names the map, the map's **Default mode** is used. For example, `AMW` applies Move, and `ASW` applies NMPZ. An explicit mode overrides it, so `AMW NM` applies NM.
+If the map has a **Default mode**, it is locked. For example, `AMW` and `AMW NM` both apply Move, and `ASW` or `ASW Blink` both apply NMPZ.
 
 To check or stop it, run `autostart-status.bat` or `uninstall-autostart.bat`. Logs are in `logs/bridge.log`.
 

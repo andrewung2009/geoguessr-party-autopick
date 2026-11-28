@@ -289,12 +289,22 @@ test('map-only commands use the map default mode', () => {
   }
 });
 
-test('an explicit mode overrides the map default mode', () => {
+test('a map default mode overrides an explicit mode', () => {
   const bridge = new Bridge(loadConfig());
   const created = bridge.createJob('AMW NM');
   assert.equal(created.ok, true);
-  assert.equal(created.job.mode, 'nm');
-  assert.equal(created.job.modeLabel, 'NM');
+  assert.equal(created.job.mode, 'move');
+  assert.equal(created.job.modeLabel, 'Move');
+  assert.equal(created.job.modeSource, 'locked');
+  assert.equal(bridge.lastMode, 'nm');
+});
+
+test('Blink cannot override a locked map default', () => {
+  const bridge = makeTestBridge();
+  const created = bridge.createJob('ASW Blink');
+  assert.equal(created.ok, true);
+  assert.equal(created.job.mode, 'nmpz');
+  assert.equal(created.job.modeSource, 'locked');
 });
 
 test('Random NM is mode-only and remembers NM', () => {
