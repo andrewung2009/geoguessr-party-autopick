@@ -143,6 +143,12 @@ If a map has a **default mode**, a map-only message uses it. For example:
 
 An explicit mode still overrides: `AMW NM` applies NM. Set default modes in the **Default mode** column of the Map Editor.
 
+## If your friend hosts the party
+
+Use the separate `wheel-standalone/` folder. The friend only needs Tampermonkey and `wheel-standalone/geoguessr-wheel.user.js`. They open the party lobby plus the map and mode wheels; the script combines the latest results and applies them automatically. No bridge, Node.js, `.env`, or Discord on their PC.
+
+See `wheel-standalone/README.md`.
+
 ## If something is wrong
 
 - **"GeoGuessr tab is not connected"** -> run `autostart-status.bat`; if the bridge is not running, run `install-autostart.bat` or `start.bat`. Check the userscript secret.

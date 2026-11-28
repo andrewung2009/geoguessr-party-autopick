@@ -16,6 +16,17 @@ If the message only names the map, the map's **Default mode** is used. For examp
 
 To check or stop it, run `autostart-status.bat` or `uninstall-autostart.bat`. Logs are in `logs/bridge.log`.
 
+## If your friend hosts the party
+
+Use the separate friend version in `wheel-standalone/`. It does not use this bridge, Node.js, `.env`, or Discord.
+
+1. Send `wheel-standalone/geoguessr-wheel.user.js` to your friend.
+2. They install it in Tampermonkey.
+3. They open the GeoGuessr party lobby plus the map and mode wheels in the same browser.
+4. They spin the map wheel and the mode wheel. The script combines the latest map and mode and applies them automatically.
+
+See `wheel-standalone/README.md` for the full instructions.
+
 ## Random mode + country
 
 1. Friend sends `Random NM` (or `Random Move` / `Random NMPZ`).

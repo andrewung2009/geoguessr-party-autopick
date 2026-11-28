@@ -20,7 +20,9 @@
       "geoguessrName": "A Community World",
       "mapId": "62a44b22040f04bd36e8a914",
       "defaultMode": "",
-      "aliases": [],
+      "aliases": [
+        "community"
+      ],
       "weight": 3
     },
     {
@@ -51,7 +53,8 @@
       "defaultMode": "",
       "aliases": [
         "dirty",
-        "adw"
+        "adw",
+        "a dirty world"
       ],
       "weight": 1
     },
@@ -135,7 +138,7 @@
     },
     {
       "shorthand": "ISTS",
-      "geoguessrName": "I saw the sign",
+      "geoguessrName": "I Saw The Sign 2.0",
       "mapId": "5cfda2c9bc79e16dd866104d",
       "defaultMode": "",
       "aliases": [
@@ -145,7 +148,7 @@
       "weight": 1
     },
     {
-      "shorthand": "Indonesia",
+      "shorthand": "Indo",
       "geoguessrName": "Indonesia",
       "mapId": "indonesia",
       "defaultMode": "",
@@ -382,8 +385,8 @@
     },
     {
       "shorthand": "informed",
-      "geoguessrName": "Informed World",
-      "mapId": "",
+      "geoguessrName": "An Informed World",
+      "mapId": "676340ae2f718dbabdf30331",
       "defaultMode": "",
       "aliases": [
         "informed",
@@ -393,8 +396,8 @@
     },
     {
       "shorthand": "50/50",
-      "geoguessrName": "50/50 world",
-      "mapId": "",
+      "geoguessrName": "A 50/50 World (NMPZ)",
+      "mapId": "664518443e3ebb19007e34ea",
       "defaultMode": "nmpz",
       "aliases": [
         "50 50",

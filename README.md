@@ -4,6 +4,39 @@ Apply a GeoGuessr party map and movement setting from a Discord message, without
 
 Example: your friend sends `comp NM` in a Discord DM. You right-click that message, choose **Apps -> Apply to GeoGuessr**, and the party lobby switches to **A Competitive World** with **No Move**.
 
+## Two separate setups
+
+This repository now contains two independent versions:
+
+### 1. Your PC: Discord + local bridge
+
+Everything in the repository root:
+
+```
+src/                               Discord bot + local bridge
+config/                            maps and cache
+userscript/geoguessr-party-autopick.user.js
+setup.bat / register.bat / start.bat
+install-autostart.bat / uninstall-autostart.bat / autostart-status.bat
+```
+
+Use this when you host the party and control it from Discord.
+
+### 2. Friend's PC: Wheel of Names, no Discord
+
+Everything is inside `wheel-standalone/`:
+
+```
+wheel-standalone/
+  geoguessr-wheel.user.js          install this in Tampermonkey
+  geoguessr-wheel.template.js      source template, do not install
+  README.md
+```
+
+The friend hosts the party, installs one Tampermonkey script, opens the GeoGuessr party lobby plus the map and mode wheels in the same browser, then spins. The script combines the latest map and mode and applies them automatically. The two wheels can also be saved as one multi-wheel link in Wheel of Names. No Node.js, no bridge, no `.env`, no Discord.
+
+See `wheel-standalone/README.md` for the friend setup.
+
 ## Quick start
 
 1. Double-click `setup.bat`. It creates `.env` and asks for your Discord token, user ID, and the full name of any map that still needs one.
@@ -141,6 +174,18 @@ Everything editable lives in `config/maps.json`:
 
 Unknown names are searched automatically the first time. The resolved ID is saved in `config/map-cache.json`, so later commands are instant. You can delete that file or use **Clear cached IDs** in the overlay to force a fresh search.
 
+### Wheel of Names map sync
+
+The friend version embeds a copy of `config/maps.json` inside `wheel-standalone/geoguessr-wheel.user.js`.
+
+After changing maps in your dashboard, rebuild it:
+
+```powershell
+npm run build:wheel
+```
+
+Then send the updated `wheel-standalone/geoguessr-wheel.user.js` to your friend and reinstall/update it in Tampermonkey.
+
 ## Files
 
 ```
@@ -153,6 +198,8 @@ src/config.js                    <- .env + maps.json loading
 src/parser.js                    <- command parsing and alias resolution
 scripts/verify-maps.js           <- checks map names/IDs against GeoGuessr
 scripts/lookup-map-ids.js        <- fills missing IDs from the community map directory
+scripts/build-wheel-userscript.js <- rebuilds the standalone wheel script
+wheel-standalone/                <- friend's no-bridge Tampermonkey version
 editor/editor.html               <- browser Map Editor
 userscript/geoguessr-party-autopick.user.js
 setup.js                         <- interactive setup wizard
@@ -163,6 +210,7 @@ scripts/autostart.ps1            <- Task Scheduler install/remove/status
 install-autostart.bat / uninstall-autostart.bat / autostart-status.bat
 test/parser.test.js
 test/bridge.test.js
+test/wheel-standalone.test.js
 ```
 
 ## Map Editor
