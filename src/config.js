@@ -8,6 +8,7 @@ const ROOT = path.join(__dirname, '..');
 dotenv.config({ path: path.join(ROOT, '.env') });
 
 const MAPS_PATH = path.join(ROOT, 'config', 'maps.json');
+const COUNTRIES_PATH = path.join(ROOT, 'config', 'countries.json');
 const CACHE_PATH = path.join(ROOT, 'config', 'map-cache.json');
 
 function readJson(file, fallback) {
@@ -38,6 +39,18 @@ function loadMaps() {
     weight: Number(map.weight) > 0 ? Number(map.weight) : 1,
     note: map.note || ''
   }));
+}
+
+function loadCountries() {
+  const data = readJson(COUNTRIES_PATH, { countries: [] });
+  if (!data || !Array.isArray(data.countries)) return [];
+
+  return data.countries
+    .map((country) => ({
+      name: String(country.name || '').trim(),
+      slug: String(country.slug || '').trim()
+    }))
+    .filter((country) => country.name && country.slug);
 }
 
 function loadCache() {
@@ -115,14 +128,17 @@ function parseAllowedIds(value) {
 
 function loadConfig() {
   const maps = loadMaps();
+  const countries = loadCountries();
   const cache = loadCache();
 
   return {
     root: ROOT,
     mapsPath: MAPS_PATH,
+    countriesPath: COUNTRIES_PATH,
     cachePath: CACHE_PATH,
     maps: mapsWithCache(maps, cache),
     rawMaps: maps,
+    countries,
     cache,
     discordToken: String(process.env.DISCORD_TOKEN || '').trim(),
     allowedUserIds: parseAllowedIds(process.env.ALLOWED_DISCORD_USER_IDS),
@@ -157,9 +173,11 @@ function assertSetup(config, { requireDiscord = false } = {}) {
 module.exports = {
   ROOT,
   MAPS_PATH,
+  COUNTRIES_PATH,
   CACHE_PATH,
   loadConfig,
   loadMaps,
+  loadCountries,
   loadCache,
   saveCache,
   mapsWithCache,

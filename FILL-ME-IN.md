@@ -122,6 +122,8 @@ Examples:
 - `world nmpz`
 - `random NM` (map unchanged; NM remembered for the next message)
 - `Portugal` (after `random NM`; searches GeoGuessr and reuses NM)
+- `Random country` (random country from GeoGuessr Explorer)
+- `Random country NM` (random Explorer country + NM)
 - `random` (weighted random map from your wheel)
 
 Modes: `move`, `nm`, `nmpz`, `blink`.

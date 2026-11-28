@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { normalizeMaps } = require('../src/config');
+const { normalizeMaps, loadCountries, loadConfig } = require('../src/config');
 
 test('normalizeMaps trims and dedupes fields', () => {
   const result = normalizeMaps([
@@ -68,4 +68,16 @@ test('normalizeMaps rejects missing shorthand', () => {
 
 test('normalizeMaps rejects an empty list', () => {
   assert.throws(() => normalizeMaps([]), /non-empty array/);
+});
+
+test('loadCountries loads unique Explorer countries', () => {
+  const countries = loadCountries();
+  assert.ok(countries.length >= 100);
+  assert.equal(new Set(countries.map((country) => country.slug)).size, countries.length);
+  assert.ok(countries.every((country) => country.name && country.slug));
+});
+
+test('loadConfig includes the Explorer country list', () => {
+  const config = loadConfig();
+  assert.equal(config.countries.length, loadCountries().length);
 });

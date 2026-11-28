@@ -116,6 +116,9 @@ These are GeoGuessr's internal web endpoints. They can change without notice. Th
 | `Malaysia blink` | Malaysia + 0.1s blink + NMPZ |
 | `random NM` | map unchanged; NM applied and remembered |
 | `Portugal` (after `random NM`) | Portugal searched on GeoGuessr + remembered NM |
+| `Random country` | random country from GeoGuessr Explorer |
+| `Random country NM` | random Explorer country + NM |
+| `Random country Blink` | random Explorer country + Blink |
 | `random` | weighted random map from your wheel |
 
 Modes:
@@ -126,6 +129,20 @@ Modes:
 - `blink` / `blink mode` -> 0.1s blink for both players + NMPZ; other modes turn blink off
 
 If a single token is a mode word, it is treated as movement-only.
+
+### Random country
+
+`Random country` selects only from the **117 valid country/territory maps on GeoGuessr Explorer** in `config/countries.json`. It uses the official Explorer slug directly.
+
+Normal maps such as ACW, AARW, comp, ASW, AMW, ARPZW, and 50/50 are not part of Random Country. The separate typed `random` command still uses your configured map weights.
+
+Refresh the Explorer list with:
+
+```powershell
+npm run build:countries
+```
+
+Then rebuild the standalone wheel userscript with `npm run build:wheel`.
 
 ### Random mode + country
 

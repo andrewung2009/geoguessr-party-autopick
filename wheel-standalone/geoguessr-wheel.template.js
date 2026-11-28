@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoGuessr Wheel Autopick
 // @namespace    https://geoguessr-party-autopick.local/wheel
-// @version      1.4.0
+// @version      1.5.0
 // @description  Apply a GeoGuessr party map and mode from a Wheel of Names result.
 // @match        https://www.geoguessr.com/party*
 // @match        https://geoguessr.com/party*
@@ -21,8 +21,10 @@
   const IS_WHEEL = /(^|\.)wheelofnames\.com$/i.test(location.hostname);
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
 
-  const SCRIPT_VERSION = '1.4.0';
+  const SCRIPT_VERSION = '1.5.0';
   const MAPS = __MAP_DATA__;
+  const COUNTRIES = __COUNTRIES_DATA__;
+  const COUNTRY_COUNT = __COUNTRY_COUNT__;
   const CONFIG_FINGERPRINT = __CONFIG_FINGERPRINT__;
   const CONFIG_MAP_COUNT = __CONFIG_MAP_COUNT__;
 
@@ -63,23 +65,6 @@
     lastRandom: 'ggWheelLastRandom',
     copyData: 'ggWheelCopyData'
   };
-
-  const COUNTRIES = [
-    'Argentina', 'Australia', 'Austria', 'Bangladesh', 'Belgium', 'Bhutan',
-    'Bolivia', 'Botswana', 'Brazil', 'Bulgaria', 'Cambodia', 'Canada',
-    'Chile', 'Colombia', 'Croatia', 'Czechia', 'Denmark', 'Ecuador',
-    'Estonia', 'Finland', 'France', 'Germany', 'Ghana', 'Greece',
-    'Guatemala', 'Hungary', 'Iceland', 'India', 'Indonesia', 'Ireland',
-    'Israel', 'Italy', 'Japan', 'Jordan', 'Kenya', 'Laos', 'Latvia',
-    'Lithuania', 'Luxembourg', 'Malaysia', 'Mexico', 'Mongolia',
-    'Montenegro', 'Netherlands', 'New Zealand', 'Nigeria', 'Norway',
-    'Peru', 'Philippines', 'Poland', 'Portugal', 'Romania', 'Russia',
-    'Senegal', 'Serbia', 'Singapore', 'Slovakia', 'Slovenia',
-    'South Africa', 'South Korea', 'Spain', 'Sri Lanka', 'Sweden',
-    'Switzerland', 'Taiwan', 'Thailand', 'Tunisia', 'Turkey', 'Uganda',
-    'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States',
-    'Uruguay', 'Vietnam'
-  ];
 
   let mapCache = readObjectValue(KEYS.mapCache, {});
   let currentCommandId = null;
@@ -423,12 +408,41 @@
 
   const MAP_INDEX = buildMapIndex(MAPS);
 
-  function describeCommand(text) {
+  function describeCommand(text, options = {}) {
     const parsed = parseCommand(text);
     if (parsed.error) return { error: parsed.error };
 
     const wheelMode = parsed.mode ? modeLabel(parsed.mode) : null;
     const isBlink = parsed.mode === 'blink';
+
+    if (options.randomCountry && parsed.mapQuery) {
+      const country = COUNTRIES.find(
+        (entry) => normalize(entry.name) === normalize(parsed.mapQuery)
+      );
+      if (country) {
+        let finalMode = wheelMode || 'unchanged';
+        let reason = 'Random country selected from GeoGuessr Explorer';
+
+        if (isBlink) {
+          finalMode = 'Blink (0.1s + NMPZ)';
+          reason = 'Random Explorer country + Blink 0.1s + NMPZ';
+        } else if (wheelMode) {
+          reason = `Random Explorer country; ${wheelMode} mode`;
+        }
+
+        return {
+          map: country.name,
+          full: country.name,
+          defaultMode: null,
+          wheelMode,
+          finalMode,
+          reason,
+          aliases: [],
+          listed: true,
+          randomCountry: true
+        };
+      }
+    }
 
     if (!parsed.mapQuery) {
       return {
@@ -508,7 +522,7 @@
     };
   }
 
-  async function applyCommandText(text) {
+  async function applyCommandText(text, options = {}) {
     const parsed = parseCommand(text);
     if (parsed.error) throw new Error(parsed.error);
 
@@ -516,39 +530,48 @@
     let mode = parsed.mode;
 
     if (parsed.mapQuery) {
-      const isRandom = ['random', 'random map', 'spin'].includes(parsed.mapQuery);
-      let found = null;
-
-      if (isRandom) {
-        found = weightedRandomMap(MAPS);
-        if (!found) throw new Error('No maps are available for the random command.');
-      } else {
-        const resolved = resolveMap(parsed.mapQuery, MAP_INDEX);
-        if (resolved.reason === 'ambiguous') {
-          const names = (resolved.candidates || []).map((entry) => entry.shorthand).join(', ');
-          throw new Error(`"${parsed.mapQuery}" is ambiguous. Try one of: ${names}`);
-        }
-        if (resolved.map) {
-          found = resolved.map;
-        } else {
-          const key = `@search:${normalize(parsed.mapQuery)}`;
-          map = {
-            key,
-            shorthand: parsed.mapQuery,
-            name: parsed.mapQuery,
-            mapId: mapCache[key] || ''
-          };
-        }
-      }
-
-      if (found) {
+      if (options.mapId) {
         map = {
-          key: found.shorthand,
-          shorthand: found.shorthand,
-          name: found.geoguessrName || found.shorthand,
-          mapId: found.mapId || mapCache[found.shorthand] || ''
+          key: `@country:${options.mapId}`,
+          shorthand: options.mapName || parsed.mapQuery,
+          name: options.mapName || parsed.mapQuery,
+          mapId: options.mapId
         };
-        if (!mode && found.defaultMode) mode = found.defaultMode;
+      } else {
+        const isRandom = ['random', 'random map', 'spin'].includes(parsed.mapQuery);
+        let found = null;
+
+        if (isRandom) {
+          found = weightedRandomMap(MAPS);
+          if (!found) throw new Error('No maps are available for the random command.');
+        } else {
+          const resolved = resolveMap(parsed.mapQuery, MAP_INDEX);
+          if (resolved.reason === 'ambiguous') {
+            const names = (resolved.candidates || []).map((entry) => entry.shorthand).join(', ');
+            throw new Error(`"${parsed.mapQuery}" is ambiguous. Try one of: ${names}`);
+          }
+          if (resolved.map) {
+            found = resolved.map;
+          } else {
+            const key = `@search:${normalize(parsed.mapQuery)}`;
+            map = {
+              key,
+              shorthand: parsed.mapQuery,
+              name: parsed.mapQuery,
+              mapId: mapCache[key] || ''
+            };
+          }
+        }
+
+        if (found) {
+          map = {
+            key: found.shorthand,
+            shorthand: found.shorthand,
+            name: found.geoguessrName || found.shorthand,
+            mapId: found.mapId || mapCache[found.shorthand] || ''
+          };
+          if (!mode && found.defaultMode) mode = found.defaultMode;
+        }
       }
     }
 
@@ -646,7 +669,10 @@
 
     let result;
     try {
-      result = await applyCommandText(command.text);
+      result = await applyCommandText(command.text, {
+        mapId: command.mapId || '',
+        mapName: command.mapName || ''
+      });
     } catch (error) {
       result = { ok: false, message: error.message };
     }
@@ -785,13 +811,13 @@
   }
 
   function pickRandomCountry() {
-    if (COUNTRIES.length === 0) return 'Portugal';
+    if (COUNTRIES.length === 0) return null;
     const last = getValue(KEYS.lastRandom, '');
     let choice = COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)];
-    for (let attempt = 0; attempt < 8 && choice === last && COUNTRIES.length > 1; attempt += 1) {
+    for (let attempt = 0; attempt < 8 && choice.slug === last && COUNTRIES.length > 1; attempt += 1) {
       choice = COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)];
     }
-    setValue(KEYS.lastRandom, choice);
+    setValue(KEYS.lastRandom, choice.slug);
     return choice;
   }
 
@@ -823,7 +849,7 @@
     return [map ? map.text : '', modeText].filter(Boolean).join(' ');
   }
 
-  function updateConditions(text) {
+  function updateConditions(text, options = {}) {
     const element = document.getElementById('ggw-wheel-conditions');
     if (!element) return;
 
@@ -833,7 +859,7 @@
       return;
     }
 
-    const details = describeCommand(value);
+    const details = describeCommand(value, options);
     if (details.error) {
       element.textContent = details.error;
       return;
@@ -863,7 +889,12 @@
     if (!force && manualEdit) return;
     const input = document.getElementById('ggw-wheel-input');
     if (input) input.value = getCombinedCommand();
-    if (force) updateConditions(getCombinedCommand());
+    if (force) {
+      const map = readMapResult();
+      updateConditions(getCombinedCommand(), {
+        randomCountry: Boolean(map && map.randomCountry)
+      });
+    }
   }
 
   function setDetected(text) {
@@ -891,10 +922,23 @@
       changed = true;
 
       let mapText = classified.map || '';
-      if (classified.randomCountry) mapText = pickRandomCountry();
+      let mapId = '';
+      let randomCountry = false;
+
+      if (classified.randomCountry) {
+        const picked = pickRandomCountry();
+        mapText = picked ? picked.name : '';
+        mapId = picked ? picked.slug : '';
+        randomCountry = true;
+      }
 
       if (mapText) {
-        setValue(KEYS.mapResult, { text: mapText, createdAt: Date.now() });
+        setValue(KEYS.mapResult, {
+          text: mapText,
+          mapId,
+          randomCountry,
+          createdAt: Date.now()
+        });
       }
       if (classified.mode) {
         setValue(KEYS.modeResult, {
@@ -928,7 +972,11 @@
     }
 
     if (commandText) {
-      sendWheelCommand(commandText);
+      const mapOptions =
+        map && map.randomCountry && map.mapId
+          ? { mapId: map.mapId, mapName: map.text }
+          : {};
+      sendWheelCommand(commandText, mapOptions);
     } else {
       setWheelMessage(`Wheel result: ${batch.join(' / ')}`, null);
     }
@@ -947,7 +995,7 @@
     setWheelMessage('Cleared.', null);
   }
 
-  function sendWheelCommand(value) {
+  function sendWheelCommand(value, options = {}) {
     const text = cleanText(value);
     if (!text) {
       setWheelMessage('Type or spin a command first.', false);
@@ -957,6 +1005,8 @@
     const command = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       text,
+      mapId: options.mapId || null,
+      mapName: options.mapName || null,
       createdAt: Date.now()
     };
 
@@ -978,6 +1028,20 @@
     const input = document.getElementById('ggw-wheel-input');
     if (!input) return;
     const text = cleanText(input.value) || getCombinedCommand();
+    const parsed = parseCommand(text);
+
+    if (parsed.mapQuery && normalize(parsed.mapQuery) === 'random country') {
+      lastDetected = '';
+      pendingDetected = [];
+      clearTimeout(detectedBatchTimer);
+      detectedBatchTimer = null;
+      setDetected(text);
+      clearTimeout(detectedBatchTimer);
+      detectedBatchTimer = null;
+      flushDetectedBatch();
+      return;
+    }
+
     updateConditions(text);
     sendWheelCommand(text);
   }
@@ -1443,7 +1507,7 @@
     if (!element) return;
 
     if (configElement) {
-      configElement.textContent = `v${SCRIPT_VERSION} | Maps: ${CONFIG_MAP_COUNT} | cfg: ${CONFIG_FINGERPRINT}`;
+      configElement.textContent = `v${SCRIPT_VERSION} | Maps: ${CONFIG_MAP_COUNT} | Countries: ${COUNTRY_COUNT} | cfg: ${CONFIG_FINGERPRINT}`;
     }
 
     const store = getWheelStore();

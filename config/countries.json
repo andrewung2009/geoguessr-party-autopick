@@ -1,0 +1,474 @@
+{
+  "generatedAt": "2026-11-28T02:29:29.920Z",
+  "source": "https://www.geoguessr.com/explorer",
+  "countries": [
+    {
+      "name": "Albania",
+      "slug": "albania"
+    },
+    {
+      "name": "American Samoa",
+      "slug": "american-samoa"
+    },
+    {
+      "name": "Andorra",
+      "slug": "andorra"
+    },
+    {
+      "name": "Argentina",
+      "slug": "argentina"
+    },
+    {
+      "name": "Australia",
+      "slug": "australia"
+    },
+    {
+      "name": "Austria",
+      "slug": "austria"
+    },
+    {
+      "name": "Bangladesh",
+      "slug": "bangladesh"
+    },
+    {
+      "name": "Belgium",
+      "slug": "belgium"
+    },
+    {
+      "name": "Bermuda",
+      "slug": "bermuda"
+    },
+    {
+      "name": "Bhutan",
+      "slug": "bhutan"
+    },
+    {
+      "name": "Bolivia",
+      "slug": "bolivia"
+    },
+    {
+      "name": "Bosnia and Herzegovina",
+      "slug": "bosnia-and-herzegovina"
+    },
+    {
+      "name": "Botswana",
+      "slug": "botswana"
+    },
+    {
+      "name": "Brazil",
+      "slug": "brazil"
+    },
+    {
+      "name": "Bulgaria",
+      "slug": "bulgaria"
+    },
+    {
+      "name": "Cambodia",
+      "slug": "cambodia"
+    },
+    {
+      "name": "Canada",
+      "slug": "canada"
+    },
+    {
+      "name": "Chile",
+      "slug": "chile"
+    },
+    {
+      "name": "Christmas Island",
+      "slug": "christmas-island"
+    },
+    {
+      "name": "Colombia",
+      "slug": "colombia"
+    },
+    {
+      "name": "Costa Rica",
+      "slug": "costa-rica"
+    },
+    {
+      "name": "Croatia",
+      "slug": "croatia"
+    },
+    {
+      "name": "Curacao",
+      "slug": "curacao"
+    },
+    {
+      "name": "Cyprus",
+      "slug": "cyprus"
+    },
+    {
+      "name": "Czech Republic",
+      "slug": "czech-republic"
+    },
+    {
+      "name": "Denmark",
+      "slug": "denmark"
+    },
+    {
+      "name": "Dominican Republic",
+      "slug": "dominican-republic"
+    },
+    {
+      "name": "Ecuador",
+      "slug": "ecuador"
+    },
+    {
+      "name": "Estonia",
+      "slug": "estonia"
+    },
+    {
+      "name": "Eswatini",
+      "slug": "eswatini"
+    },
+    {
+      "name": "Faroe Islands",
+      "slug": "faroe-islands"
+    },
+    {
+      "name": "Finland",
+      "slug": "finland"
+    },
+    {
+      "name": "France",
+      "slug": "france"
+    },
+    {
+      "name": "Georgia",
+      "slug": "georgia"
+    },
+    {
+      "name": "Germany",
+      "slug": "germany"
+    },
+    {
+      "name": "Ghana",
+      "slug": "ghana"
+    },
+    {
+      "name": "Gibraltar",
+      "slug": "gibraltar"
+    },
+    {
+      "name": "Greece",
+      "slug": "greece"
+    },
+    {
+      "name": "Greenland",
+      "slug": "greenland"
+    },
+    {
+      "name": "Guam",
+      "slug": "guam"
+    },
+    {
+      "name": "Guatemala",
+      "slug": "guatemala"
+    },
+    {
+      "name": "Hong Kong",
+      "slug": "hongkong"
+    },
+    {
+      "name": "Hungary",
+      "slug": "hungary"
+    },
+    {
+      "name": "Iceland",
+      "slug": "iceland"
+    },
+    {
+      "name": "India",
+      "slug": "india"
+    },
+    {
+      "name": "Indonesia",
+      "slug": "indonesia"
+    },
+    {
+      "name": "Ireland",
+      "slug": "ireland"
+    },
+    {
+      "name": "Isle of Man",
+      "slug": "isle-of-man"
+    },
+    {
+      "name": "Israel",
+      "slug": "israel"
+    },
+    {
+      "name": "Italy",
+      "slug": "italy"
+    },
+    {
+      "name": "Japan",
+      "slug": "japan"
+    },
+    {
+      "name": "Jersey",
+      "slug": "jersey"
+    },
+    {
+      "name": "Jordan",
+      "slug": "jordan"
+    },
+    {
+      "name": "Kazakhstan",
+      "slug": "kazakhstan"
+    },
+    {
+      "name": "Kenya",
+      "slug": "kenya"
+    },
+    {
+      "name": "Kosovo",
+      "slug": "kosovo"
+    },
+    {
+      "name": "Kyrgyzstan",
+      "slug": "kyrgyzstan"
+    },
+    {
+      "name": "Laos",
+      "slug": "laos"
+    },
+    {
+      "name": "Latvia",
+      "slug": "latvia"
+    },
+    {
+      "name": "Lebanon",
+      "slug": "lebanon"
+    },
+    {
+      "name": "Lesotho",
+      "slug": "lesotho"
+    },
+    {
+      "name": "Liechtenstein",
+      "slug": "liechtenstein"
+    },
+    {
+      "name": "Lithuania",
+      "slug": "lithuania"
+    },
+    {
+      "name": "Luxembourg",
+      "slug": "luxembourg"
+    },
+    {
+      "name": "Macao",
+      "slug": "macao"
+    },
+    {
+      "name": "Madagascar",
+      "slug": "madagascar"
+    },
+    {
+      "name": "Malaysia",
+      "slug": "malaysia"
+    },
+    {
+      "name": "Malta",
+      "slug": "malta"
+    },
+    {
+      "name": "Mexico",
+      "slug": "mexico"
+    },
+    {
+      "name": "Monaco",
+      "slug": "monaco"
+    },
+    {
+      "name": "Mongolia",
+      "slug": "mongolia"
+    },
+    {
+      "name": "Montenegro",
+      "slug": "montenegro"
+    },
+    {
+      "name": "Namibia",
+      "slug": "namibia"
+    },
+    {
+      "name": "Nepal",
+      "slug": "nepal"
+    },
+    {
+      "name": "Netherlands",
+      "slug": "netherlands"
+    },
+    {
+      "name": "New Zealand",
+      "slug": "new-zealand"
+    },
+    {
+      "name": "Nigeria",
+      "slug": "nigeria"
+    },
+    {
+      "name": "North Macedonia",
+      "slug": "north-macedonia"
+    },
+    {
+      "name": "Northern Mariana Islands",
+      "slug": "northern-mariana-islands"
+    },
+    {
+      "name": "Norway",
+      "slug": "norway"
+    },
+    {
+      "name": "Oman",
+      "slug": "oman"
+    },
+    {
+      "name": "Panama",
+      "slug": "panama"
+    },
+    {
+      "name": "Paraguay",
+      "slug": "paraguay"
+    },
+    {
+      "name": "Peru",
+      "slug": "peru"
+    },
+    {
+      "name": "Philippines",
+      "slug": "philippines"
+    },
+    {
+      "name": "Poland",
+      "slug": "poland"
+    },
+    {
+      "name": "Portugal",
+      "slug": "portugal"
+    },
+    {
+      "name": "Puerto Rico",
+      "slug": "puerto-rico"
+    },
+    {
+      "name": "Qatar",
+      "slug": "qatar"
+    },
+    {
+      "name": "Romania",
+      "slug": "romania"
+    },
+    {
+      "name": "Russia",
+      "slug": "russia"
+    },
+    {
+      "name": "Rwanda",
+      "slug": "rwanda"
+    },
+    {
+      "name": "San Marino",
+      "slug": "san-marino"
+    },
+    {
+      "name": "São Tomé and Príncipe",
+      "slug": "sao-tome-and-principe"
+    },
+    {
+      "name": "Senegal",
+      "slug": "senegal"
+    },
+    {
+      "name": "Serbia",
+      "slug": "serbia"
+    },
+    {
+      "name": "Singapore",
+      "slug": "singapore"
+    },
+    {
+      "name": "Slovakia",
+      "slug": "slovakia"
+    },
+    {
+      "name": "Slovenia",
+      "slug": "slovenia"
+    },
+    {
+      "name": "South Africa",
+      "slug": "south-africa"
+    },
+    {
+      "name": "South Korea",
+      "slug": "south-korea"
+    },
+    {
+      "name": "Spain",
+      "slug": "spain"
+    },
+    {
+      "name": "Sri Lanka",
+      "slug": "sri-lanka"
+    },
+    {
+      "name": "Sweden",
+      "slug": "sweden"
+    },
+    {
+      "name": "Switzerland",
+      "slug": "switzerland"
+    },
+    {
+      "name": "Taiwan",
+      "slug": "taiwan"
+    },
+    {
+      "name": "Thailand",
+      "slug": "thailand"
+    },
+    {
+      "name": "Tunisia",
+      "slug": "tunisia"
+    },
+    {
+      "name": "Türkiye",
+      "slug": "turkey"
+    },
+    {
+      "name": "Uganda",
+      "slug": "uganda"
+    },
+    {
+      "name": "Ukraine",
+      "slug": "ukraine"
+    },
+    {
+      "name": "United Arab Emirates",
+      "slug": "uae"
+    },
+    {
+      "name": "United Kingdom",
+      "slug": "uk"
+    },
+    {
+      "name": "United States",
+      "slug": "usa"
+    },
+    {
+      "name": "United States Virgin Islands",
+      "slug": "us-virgin-islands"
+    },
+    {
+      "name": "Uruguay",
+      "slug": "uruguay"
+    },
+    {
+      "name": "Vietnam",
+      "slug": "vietnam"
+    }
+  ]
+}

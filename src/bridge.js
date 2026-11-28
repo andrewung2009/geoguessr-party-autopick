@@ -35,6 +35,11 @@ function dynamicCacheKey(query) {
   return `${DYNAMIC_CACHE_PREFIX}${normalize(query)}`;
 }
 
+function pickRandomCountry(countries, random = Math.random) {
+  if (!Array.isArray(countries) || countries.length === 0) return null;
+  return countries[Math.floor(random() * countries.length)];
+}
+
 class Bridge {
   constructor(config) {
     this.config = config;
@@ -70,9 +75,25 @@ class Bridge {
 
     if (parsed.mapQuery) {
       const isRandom = isRandomQuery(parsed.mapQuery);
+      const isRandomCountry = normalize(parsed.mapQuery) === 'random country';
       let found = null;
 
-      if (isRandom && parsed.mode) {
+      if (isRandomCountry) {
+        const country = pickRandomCountry(this.config.countries);
+        if (!country) {
+          return {
+            ok: false,
+            message: 'No Explorer countries loaded. Run: npm run build:countries'
+          };
+        }
+
+        map = {
+          key: `@country:${country.slug}`,
+          shorthand: country.name,
+          name: country.name,
+          mapId: country.slug
+        };
+      } else if (isRandom && parsed.mode) {
         ignoredRandom = true;
       } else if (isRandom) {
         const pool = this.config.maps.filter(
@@ -445,6 +466,7 @@ class Bridge {
       queueLength: this.queue.length,
       pendingResults: this.pending.size,
       maps: this.config.maps.length,
+      countries: this.config.countries.length,
       mapsNeedingNames: needingNames.map((map) => map.shorthand),
       port: this.config.bridgePort
     };
@@ -818,6 +840,7 @@ class Bridge {
     this.server.listen(this.config.bridgePort, '127.0.0.1', () => {
       console.log(`[bridge] Listening on http://127.0.0.1:${this.config.bridgePort}`);
       console.log(`[bridge] Loaded ${this.config.maps.length} maps.`);
+      console.log(`[bridge] Loaded ${this.config.countries.length} Explorer countries.`);
       const needingNames = mapsNeedingNames(this.config.maps);
       if (needingNames.length > 0) {
         console.log('[bridge] Maps that still need a geoguessrName or mapId:');
@@ -876,4 +899,4 @@ if (require.main === module) {
   process.on('SIGTERM', shutdown);
 }
 
-module.exports = { Bridge, startBridge };
+module.exports = { Bridge, startBridge, pickRandomCountry };

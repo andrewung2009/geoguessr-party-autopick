@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoGuessr Wheel Autopick
 // @namespace    https://geoguessr-party-autopick.local/wheel
-// @version      1.4.0
+// @version      1.5.0
 // @description  Apply a GeoGuessr party map and mode from a Wheel of Names result.
 // @match        https://www.geoguessr.com/party*
 // @match        https://geoguessr.com/party*
@@ -21,7 +21,7 @@
   const IS_WHEEL = /(^|\.)wheelofnames\.com$/i.test(location.hostname);
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
 
-  const SCRIPT_VERSION = '1.4.0';
+  const SCRIPT_VERSION = '1.5.0';
   const MAPS = [
   {
     "shorthand": "ACW",
@@ -535,7 +535,478 @@
     "weight": 1
   }
 ];
-  const CONFIG_FINGERPRINT = "642bfc33abce";
+  const COUNTRIES = [
+  {
+    "name": "Albania",
+    "slug": "albania"
+  },
+  {
+    "name": "American Samoa",
+    "slug": "american-samoa"
+  },
+  {
+    "name": "Andorra",
+    "slug": "andorra"
+  },
+  {
+    "name": "Argentina",
+    "slug": "argentina"
+  },
+  {
+    "name": "Australia",
+    "slug": "australia"
+  },
+  {
+    "name": "Austria",
+    "slug": "austria"
+  },
+  {
+    "name": "Bangladesh",
+    "slug": "bangladesh"
+  },
+  {
+    "name": "Belgium",
+    "slug": "belgium"
+  },
+  {
+    "name": "Bermuda",
+    "slug": "bermuda"
+  },
+  {
+    "name": "Bhutan",
+    "slug": "bhutan"
+  },
+  {
+    "name": "Bolivia",
+    "slug": "bolivia"
+  },
+  {
+    "name": "Bosnia and Herzegovina",
+    "slug": "bosnia-and-herzegovina"
+  },
+  {
+    "name": "Botswana",
+    "slug": "botswana"
+  },
+  {
+    "name": "Brazil",
+    "slug": "brazil"
+  },
+  {
+    "name": "Bulgaria",
+    "slug": "bulgaria"
+  },
+  {
+    "name": "Cambodia",
+    "slug": "cambodia"
+  },
+  {
+    "name": "Canada",
+    "slug": "canada"
+  },
+  {
+    "name": "Chile",
+    "slug": "chile"
+  },
+  {
+    "name": "Christmas Island",
+    "slug": "christmas-island"
+  },
+  {
+    "name": "Colombia",
+    "slug": "colombia"
+  },
+  {
+    "name": "Costa Rica",
+    "slug": "costa-rica"
+  },
+  {
+    "name": "Croatia",
+    "slug": "croatia"
+  },
+  {
+    "name": "Curacao",
+    "slug": "curacao"
+  },
+  {
+    "name": "Cyprus",
+    "slug": "cyprus"
+  },
+  {
+    "name": "Czech Republic",
+    "slug": "czech-republic"
+  },
+  {
+    "name": "Denmark",
+    "slug": "denmark"
+  },
+  {
+    "name": "Dominican Republic",
+    "slug": "dominican-republic"
+  },
+  {
+    "name": "Ecuador",
+    "slug": "ecuador"
+  },
+  {
+    "name": "Estonia",
+    "slug": "estonia"
+  },
+  {
+    "name": "Eswatini",
+    "slug": "eswatini"
+  },
+  {
+    "name": "Faroe Islands",
+    "slug": "faroe-islands"
+  },
+  {
+    "name": "Finland",
+    "slug": "finland"
+  },
+  {
+    "name": "France",
+    "slug": "france"
+  },
+  {
+    "name": "Georgia",
+    "slug": "georgia"
+  },
+  {
+    "name": "Germany",
+    "slug": "germany"
+  },
+  {
+    "name": "Ghana",
+    "slug": "ghana"
+  },
+  {
+    "name": "Gibraltar",
+    "slug": "gibraltar"
+  },
+  {
+    "name": "Greece",
+    "slug": "greece"
+  },
+  {
+    "name": "Greenland",
+    "slug": "greenland"
+  },
+  {
+    "name": "Guam",
+    "slug": "guam"
+  },
+  {
+    "name": "Guatemala",
+    "slug": "guatemala"
+  },
+  {
+    "name": "Hong Kong",
+    "slug": "hongkong"
+  },
+  {
+    "name": "Hungary",
+    "slug": "hungary"
+  },
+  {
+    "name": "Iceland",
+    "slug": "iceland"
+  },
+  {
+    "name": "India",
+    "slug": "india"
+  },
+  {
+    "name": "Indonesia",
+    "slug": "indonesia"
+  },
+  {
+    "name": "Ireland",
+    "slug": "ireland"
+  },
+  {
+    "name": "Isle of Man",
+    "slug": "isle-of-man"
+  },
+  {
+    "name": "Israel",
+    "slug": "israel"
+  },
+  {
+    "name": "Italy",
+    "slug": "italy"
+  },
+  {
+    "name": "Japan",
+    "slug": "japan"
+  },
+  {
+    "name": "Jersey",
+    "slug": "jersey"
+  },
+  {
+    "name": "Jordan",
+    "slug": "jordan"
+  },
+  {
+    "name": "Kazakhstan",
+    "slug": "kazakhstan"
+  },
+  {
+    "name": "Kenya",
+    "slug": "kenya"
+  },
+  {
+    "name": "Kosovo",
+    "slug": "kosovo"
+  },
+  {
+    "name": "Kyrgyzstan",
+    "slug": "kyrgyzstan"
+  },
+  {
+    "name": "Laos",
+    "slug": "laos"
+  },
+  {
+    "name": "Latvia",
+    "slug": "latvia"
+  },
+  {
+    "name": "Lebanon",
+    "slug": "lebanon"
+  },
+  {
+    "name": "Lesotho",
+    "slug": "lesotho"
+  },
+  {
+    "name": "Liechtenstein",
+    "slug": "liechtenstein"
+  },
+  {
+    "name": "Lithuania",
+    "slug": "lithuania"
+  },
+  {
+    "name": "Luxembourg",
+    "slug": "luxembourg"
+  },
+  {
+    "name": "Macao",
+    "slug": "macao"
+  },
+  {
+    "name": "Madagascar",
+    "slug": "madagascar"
+  },
+  {
+    "name": "Malaysia",
+    "slug": "malaysia"
+  },
+  {
+    "name": "Malta",
+    "slug": "malta"
+  },
+  {
+    "name": "Mexico",
+    "slug": "mexico"
+  },
+  {
+    "name": "Monaco",
+    "slug": "monaco"
+  },
+  {
+    "name": "Mongolia",
+    "slug": "mongolia"
+  },
+  {
+    "name": "Montenegro",
+    "slug": "montenegro"
+  },
+  {
+    "name": "Namibia",
+    "slug": "namibia"
+  },
+  {
+    "name": "Nepal",
+    "slug": "nepal"
+  },
+  {
+    "name": "Netherlands",
+    "slug": "netherlands"
+  },
+  {
+    "name": "New Zealand",
+    "slug": "new-zealand"
+  },
+  {
+    "name": "Nigeria",
+    "slug": "nigeria"
+  },
+  {
+    "name": "North Macedonia",
+    "slug": "north-macedonia"
+  },
+  {
+    "name": "Northern Mariana Islands",
+    "slug": "northern-mariana-islands"
+  },
+  {
+    "name": "Norway",
+    "slug": "norway"
+  },
+  {
+    "name": "Oman",
+    "slug": "oman"
+  },
+  {
+    "name": "Panama",
+    "slug": "panama"
+  },
+  {
+    "name": "Paraguay",
+    "slug": "paraguay"
+  },
+  {
+    "name": "Peru",
+    "slug": "peru"
+  },
+  {
+    "name": "Philippines",
+    "slug": "philippines"
+  },
+  {
+    "name": "Poland",
+    "slug": "poland"
+  },
+  {
+    "name": "Portugal",
+    "slug": "portugal"
+  },
+  {
+    "name": "Puerto Rico",
+    "slug": "puerto-rico"
+  },
+  {
+    "name": "Qatar",
+    "slug": "qatar"
+  },
+  {
+    "name": "Romania",
+    "slug": "romania"
+  },
+  {
+    "name": "Russia",
+    "slug": "russia"
+  },
+  {
+    "name": "Rwanda",
+    "slug": "rwanda"
+  },
+  {
+    "name": "San Marino",
+    "slug": "san-marino"
+  },
+  {
+    "name": "São Tomé and Príncipe",
+    "slug": "sao-tome-and-principe"
+  },
+  {
+    "name": "Senegal",
+    "slug": "senegal"
+  },
+  {
+    "name": "Serbia",
+    "slug": "serbia"
+  },
+  {
+    "name": "Singapore",
+    "slug": "singapore"
+  },
+  {
+    "name": "Slovakia",
+    "slug": "slovakia"
+  },
+  {
+    "name": "Slovenia",
+    "slug": "slovenia"
+  },
+  {
+    "name": "South Africa",
+    "slug": "south-africa"
+  },
+  {
+    "name": "South Korea",
+    "slug": "south-korea"
+  },
+  {
+    "name": "Spain",
+    "slug": "spain"
+  },
+  {
+    "name": "Sri Lanka",
+    "slug": "sri-lanka"
+  },
+  {
+    "name": "Sweden",
+    "slug": "sweden"
+  },
+  {
+    "name": "Switzerland",
+    "slug": "switzerland"
+  },
+  {
+    "name": "Taiwan",
+    "slug": "taiwan"
+  },
+  {
+    "name": "Thailand",
+    "slug": "thailand"
+  },
+  {
+    "name": "Tunisia",
+    "slug": "tunisia"
+  },
+  {
+    "name": "Türkiye",
+    "slug": "turkey"
+  },
+  {
+    "name": "Uganda",
+    "slug": "uganda"
+  },
+  {
+    "name": "Ukraine",
+    "slug": "ukraine"
+  },
+  {
+    "name": "United Arab Emirates",
+    "slug": "uae"
+  },
+  {
+    "name": "United Kingdom",
+    "slug": "uk"
+  },
+  {
+    "name": "United States",
+    "slug": "usa"
+  },
+  {
+    "name": "United States Virgin Islands",
+    "slug": "us-virgin-islands"
+  },
+  {
+    "name": "Uruguay",
+    "slug": "uruguay"
+  },
+  {
+    "name": "Vietnam",
+    "slug": "vietnam"
+  }
+];
+  const COUNTRY_COUNT = 117;
+  const CONFIG_FINGERPRINT = "f5ded96e5a4b";
   const CONFIG_MAP_COUNT = 47;
 
   const MODE_ALIASES = {
@@ -575,23 +1046,6 @@
     lastRandom: 'ggWheelLastRandom',
     copyData: 'ggWheelCopyData'
   };
-
-  const COUNTRIES = [
-    'Argentina', 'Australia', 'Austria', 'Bangladesh', 'Belgium', 'Bhutan',
-    'Bolivia', 'Botswana', 'Brazil', 'Bulgaria', 'Cambodia', 'Canada',
-    'Chile', 'Colombia', 'Croatia', 'Czechia', 'Denmark', 'Ecuador',
-    'Estonia', 'Finland', 'France', 'Germany', 'Ghana', 'Greece',
-    'Guatemala', 'Hungary', 'Iceland', 'India', 'Indonesia', 'Ireland',
-    'Israel', 'Italy', 'Japan', 'Jordan', 'Kenya', 'Laos', 'Latvia',
-    'Lithuania', 'Luxembourg', 'Malaysia', 'Mexico', 'Mongolia',
-    'Montenegro', 'Netherlands', 'New Zealand', 'Nigeria', 'Norway',
-    'Peru', 'Philippines', 'Poland', 'Portugal', 'Romania', 'Russia',
-    'Senegal', 'Serbia', 'Singapore', 'Slovakia', 'Slovenia',
-    'South Africa', 'South Korea', 'Spain', 'Sri Lanka', 'Sweden',
-    'Switzerland', 'Taiwan', 'Thailand', 'Tunisia', 'Turkey', 'Uganda',
-    'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States',
-    'Uruguay', 'Vietnam'
-  ];
 
   let mapCache = readObjectValue(KEYS.mapCache, {});
   let currentCommandId = null;
@@ -935,12 +1389,41 @@
 
   const MAP_INDEX = buildMapIndex(MAPS);
 
-  function describeCommand(text) {
+  function describeCommand(text, options = {}) {
     const parsed = parseCommand(text);
     if (parsed.error) return { error: parsed.error };
 
     const wheelMode = parsed.mode ? modeLabel(parsed.mode) : null;
     const isBlink = parsed.mode === 'blink';
+
+    if (options.randomCountry && parsed.mapQuery) {
+      const country = COUNTRIES.find(
+        (entry) => normalize(entry.name) === normalize(parsed.mapQuery)
+      );
+      if (country) {
+        let finalMode = wheelMode || 'unchanged';
+        let reason = 'Random country selected from GeoGuessr Explorer';
+
+        if (isBlink) {
+          finalMode = 'Blink (0.1s + NMPZ)';
+          reason = 'Random Explorer country + Blink 0.1s + NMPZ';
+        } else if (wheelMode) {
+          reason = `Random Explorer country; ${wheelMode} mode`;
+        }
+
+        return {
+          map: country.name,
+          full: country.name,
+          defaultMode: null,
+          wheelMode,
+          finalMode,
+          reason,
+          aliases: [],
+          listed: true,
+          randomCountry: true
+        };
+      }
+    }
 
     if (!parsed.mapQuery) {
       return {
@@ -1020,7 +1503,7 @@
     };
   }
 
-  async function applyCommandText(text) {
+  async function applyCommandText(text, options = {}) {
     const parsed = parseCommand(text);
     if (parsed.error) throw new Error(parsed.error);
 
@@ -1028,39 +1511,48 @@
     let mode = parsed.mode;
 
     if (parsed.mapQuery) {
-      const isRandom = ['random', 'random map', 'spin'].includes(parsed.mapQuery);
-      let found = null;
-
-      if (isRandom) {
-        found = weightedRandomMap(MAPS);
-        if (!found) throw new Error('No maps are available for the random command.');
-      } else {
-        const resolved = resolveMap(parsed.mapQuery, MAP_INDEX);
-        if (resolved.reason === 'ambiguous') {
-          const names = (resolved.candidates || []).map((entry) => entry.shorthand).join(', ');
-          throw new Error(`"${parsed.mapQuery}" is ambiguous. Try one of: ${names}`);
-        }
-        if (resolved.map) {
-          found = resolved.map;
-        } else {
-          const key = `@search:${normalize(parsed.mapQuery)}`;
-          map = {
-            key,
-            shorthand: parsed.mapQuery,
-            name: parsed.mapQuery,
-            mapId: mapCache[key] || ''
-          };
-        }
-      }
-
-      if (found) {
+      if (options.mapId) {
         map = {
-          key: found.shorthand,
-          shorthand: found.shorthand,
-          name: found.geoguessrName || found.shorthand,
-          mapId: found.mapId || mapCache[found.shorthand] || ''
+          key: `@country:${options.mapId}`,
+          shorthand: options.mapName || parsed.mapQuery,
+          name: options.mapName || parsed.mapQuery,
+          mapId: options.mapId
         };
-        if (!mode && found.defaultMode) mode = found.defaultMode;
+      } else {
+        const isRandom = ['random', 'random map', 'spin'].includes(parsed.mapQuery);
+        let found = null;
+
+        if (isRandom) {
+          found = weightedRandomMap(MAPS);
+          if (!found) throw new Error('No maps are available for the random command.');
+        } else {
+          const resolved = resolveMap(parsed.mapQuery, MAP_INDEX);
+          if (resolved.reason === 'ambiguous') {
+            const names = (resolved.candidates || []).map((entry) => entry.shorthand).join(', ');
+            throw new Error(`"${parsed.mapQuery}" is ambiguous. Try one of: ${names}`);
+          }
+          if (resolved.map) {
+            found = resolved.map;
+          } else {
+            const key = `@search:${normalize(parsed.mapQuery)}`;
+            map = {
+              key,
+              shorthand: parsed.mapQuery,
+              name: parsed.mapQuery,
+              mapId: mapCache[key] || ''
+            };
+          }
+        }
+
+        if (found) {
+          map = {
+            key: found.shorthand,
+            shorthand: found.shorthand,
+            name: found.geoguessrName || found.shorthand,
+            mapId: found.mapId || mapCache[found.shorthand] || ''
+          };
+          if (!mode && found.defaultMode) mode = found.defaultMode;
+        }
       }
     }
 
@@ -1158,7 +1650,10 @@
 
     let result;
     try {
-      result = await applyCommandText(command.text);
+      result = await applyCommandText(command.text, {
+        mapId: command.mapId || '',
+        mapName: command.mapName || ''
+      });
     } catch (error) {
       result = { ok: false, message: error.message };
     }
@@ -1297,13 +1792,13 @@
   }
 
   function pickRandomCountry() {
-    if (COUNTRIES.length === 0) return 'Portugal';
+    if (COUNTRIES.length === 0) return null;
     const last = getValue(KEYS.lastRandom, '');
     let choice = COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)];
-    for (let attempt = 0; attempt < 8 && choice === last && COUNTRIES.length > 1; attempt += 1) {
+    for (let attempt = 0; attempt < 8 && choice.slug === last && COUNTRIES.length > 1; attempt += 1) {
       choice = COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)];
     }
-    setValue(KEYS.lastRandom, choice);
+    setValue(KEYS.lastRandom, choice.slug);
     return choice;
   }
 
@@ -1335,7 +1830,7 @@
     return [map ? map.text : '', modeText].filter(Boolean).join(' ');
   }
 
-  function updateConditions(text) {
+  function updateConditions(text, options = {}) {
     const element = document.getElementById('ggw-wheel-conditions');
     if (!element) return;
 
@@ -1345,7 +1840,7 @@
       return;
     }
 
-    const details = describeCommand(value);
+    const details = describeCommand(value, options);
     if (details.error) {
       element.textContent = details.error;
       return;
@@ -1375,7 +1870,12 @@
     if (!force && manualEdit) return;
     const input = document.getElementById('ggw-wheel-input');
     if (input) input.value = getCombinedCommand();
-    if (force) updateConditions(getCombinedCommand());
+    if (force) {
+      const map = readMapResult();
+      updateConditions(getCombinedCommand(), {
+        randomCountry: Boolean(map && map.randomCountry)
+      });
+    }
   }
 
   function setDetected(text) {
@@ -1403,10 +1903,23 @@
       changed = true;
 
       let mapText = classified.map || '';
-      if (classified.randomCountry) mapText = pickRandomCountry();
+      let mapId = '';
+      let randomCountry = false;
+
+      if (classified.randomCountry) {
+        const picked = pickRandomCountry();
+        mapText = picked ? picked.name : '';
+        mapId = picked ? picked.slug : '';
+        randomCountry = true;
+      }
 
       if (mapText) {
-        setValue(KEYS.mapResult, { text: mapText, createdAt: Date.now() });
+        setValue(KEYS.mapResult, {
+          text: mapText,
+          mapId,
+          randomCountry,
+          createdAt: Date.now()
+        });
       }
       if (classified.mode) {
         setValue(KEYS.modeResult, {
@@ -1440,7 +1953,11 @@
     }
 
     if (commandText) {
-      sendWheelCommand(commandText);
+      const mapOptions =
+        map && map.randomCountry && map.mapId
+          ? { mapId: map.mapId, mapName: map.text }
+          : {};
+      sendWheelCommand(commandText, mapOptions);
     } else {
       setWheelMessage(`Wheel result: ${batch.join(' / ')}`, null);
     }
@@ -1459,7 +1976,7 @@
     setWheelMessage('Cleared.', null);
   }
 
-  function sendWheelCommand(value) {
+  function sendWheelCommand(value, options = {}) {
     const text = cleanText(value);
     if (!text) {
       setWheelMessage('Type or spin a command first.', false);
@@ -1469,6 +1986,8 @@
     const command = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       text,
+      mapId: options.mapId || null,
+      mapName: options.mapName || null,
       createdAt: Date.now()
     };
 
@@ -1490,6 +2009,20 @@
     const input = document.getElementById('ggw-wheel-input');
     if (!input) return;
     const text = cleanText(input.value) || getCombinedCommand();
+    const parsed = parseCommand(text);
+
+    if (parsed.mapQuery && normalize(parsed.mapQuery) === 'random country') {
+      lastDetected = '';
+      pendingDetected = [];
+      clearTimeout(detectedBatchTimer);
+      detectedBatchTimer = null;
+      setDetected(text);
+      clearTimeout(detectedBatchTimer);
+      detectedBatchTimer = null;
+      flushDetectedBatch();
+      return;
+    }
+
     updateConditions(text);
     sendWheelCommand(text);
   }
@@ -1955,7 +2488,7 @@
     if (!element) return;
 
     if (configElement) {
-      configElement.textContent = `v${SCRIPT_VERSION} | Maps: ${CONFIG_MAP_COUNT} | cfg: ${CONFIG_FINGERPRINT}`;
+      configElement.textContent = `v${SCRIPT_VERSION} | Maps: ${CONFIG_MAP_COUNT} | Countries: ${COUNTRY_COUNT} | cfg: ${CONFIG_FINGERPRINT}`;
     }
 
     const store = getWheelStore();

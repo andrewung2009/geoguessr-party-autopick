@@ -7,7 +7,7 @@ const { once } = require('node:events');
 process.env.BRIDGE_SECRET = 'test-secret';
 process.env.BRIDGE_PORT = '0';
 
-const { Bridge } = require('../src/bridge');
+const { Bridge, pickRandomCountry } = require('../src/bridge');
 const { loadConfig } = require('../src/config');
 
 function sleep(ms) {
@@ -60,10 +60,12 @@ const TEST_MAPS = [
   }
 ];
 
-function makeTestBridge(cache = {}) {
+function makeTestBridge(options = {}) {
   return new Bridge({
     maps: TEST_MAPS,
-    cache,
+    countries: [],
+    cache: {},
+    ...options,
     bridgeSecret: 'test-secret',
     bridgePort: 8787
   });
@@ -338,7 +340,7 @@ test('a country message reuses the remembered mode', () => {
 });
 
 test('a cached country ID is reused', () => {
-  const bridge = makeTestBridge({ '@search:portugal': 'portugal-id' });
+  const bridge = makeTestBridge({ cache: { '@search:portugal': 'portugal-id' } });
   const result = bridge.createJob('Portugal');
 
   assert.equal(result.ok, true);
@@ -414,5 +416,45 @@ test('Blink can be combined with a map', () => {
 
   assert.equal(result.ok, true);
   assert.equal(result.job.map.key, 'comp');
+  assert.equal(result.job.mode, 'blink');
+});
+
+test('pickRandomCountry returns a country or null', () => {
+  const countries = [
+    { name: 'Portugal', slug: 'portugal' },
+    { name: 'Japan', slug: 'japan' }
+  ];
+
+  assert.equal(pickRandomCountry(countries, () => 0).slug, 'portugal');
+  assert.equal(pickRandomCountry(countries, () => 0.999).slug, 'japan');
+  assert.equal(pickRandomCountry([], () => 0), null);
+});
+
+test('Random country uses the Explorer country list', () => {
+  const bridge = makeTestBridge({
+    countries: [
+      { name: 'Portugal', slug: 'portugal' },
+      { name: 'Japan', slug: 'japan' }
+    ]
+  });
+
+  const result = bridge.createJob('Random country NM');
+
+  assert.equal(result.ok, true);
+  assert.match(result.job.map.key, /^@country:/);
+  assert.ok(['portugal', 'japan'].includes(result.job.map.mapId));
+  assert.equal(result.job.map.name, result.job.map.shorthand);
+  assert.equal(result.job.mode, 'nm');
+});
+
+test('Random country works with Blink', () => {
+  const bridge = makeTestBridge({
+    countries: [{ name: 'Portugal', slug: 'portugal' }]
+  });
+
+  const result = bridge.createJob('Random country Blink');
+
+  assert.equal(result.ok, true);
+  assert.equal(result.job.map.mapId, 'portugal');
   assert.equal(result.job.mode, 'blink');
 });

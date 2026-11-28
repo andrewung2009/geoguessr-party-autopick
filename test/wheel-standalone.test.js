@@ -14,7 +14,7 @@ function loadWheelApi() {
   const built = buildUserscript();
   const source = built.source.replace(
     /\n\}\)\(\);\s*$/,
-    '\n  globalThis.__wheelTest = { parseCommand, buildMapIndex, resolveMap, weightedRandomMap, classifyWheelResult, describeCommand, MAPS, MAP_INDEX, COUNTRIES, SCRIPT_VERSION, CONFIG_FINGERPRINT, CONFIG_MAP_COUNT };\n})();\n'
+    '\n  globalThis.__wheelTest = { parseCommand, buildMapIndex, resolveMap, weightedRandomMap, classifyWheelResult, describeCommand, pickRandomCountry, MAPS, MAP_INDEX, COUNTRIES, COUNTRY_COUNT, SCRIPT_VERSION, CONFIG_FINGERPRINT, CONFIG_MAP_COUNT };\n})();\n'
   );
 
   const context = {
@@ -50,9 +50,29 @@ test('generated wheel userscript is up to date', () => {
 test('generated wheel userscript has a config fingerprint', () => {
   assert.match(api.CONFIG_FINGERPRINT, /^[a-f0-9]{12}$/);
   assert.equal(api.CONFIG_MAP_COUNT, maps.length);
-  assert.equal(api.SCRIPT_VERSION, '1.4.0');
+  assert.equal(api.COUNTRY_COUNT, built.countries.length);
+  assert.equal(api.SCRIPT_VERSION, '1.5.0');
   assert.ok(built.source.includes(api.CONFIG_FINGERPRINT));
-  assert.ok(built.source.includes('@version      1.4.0'));
+  assert.ok(built.source.includes('@version      1.5.0'));
+});
+
+test('wheel script embeds the Explorer country list', () => {
+  assert.equal(api.COUNTRIES.length, built.countries.length);
+  assert.ok(api.COUNTRIES.length >= 100);
+  const slugs = new Set();
+  for (const country of api.COUNTRIES) {
+    assert.ok(country.name, 'country name should not be empty');
+    assert.match(country.slug, /^[a-z0-9-]+$/);
+    assert.equal(slugs.has(country.slug), false, `duplicate slug ${country.slug}`);
+    slugs.add(country.slug);
+  }
+});
+
+test('random country picks a valid Explorer country', () => {
+  const picked = api.pickRandomCountry();
+  assert.ok(picked);
+  assert.ok(api.COUNTRIES.some((country) => country.slug === picked.slug));
+  assert.equal(typeof picked.name, 'string');
 });
 
 test('wheel script embeds every dashboard map', () => {
@@ -208,5 +228,14 @@ test('wheel script handles the Random country entry', () => {
   const randomWithMode = api.classifyWheelResult('Random country NM');
   assert.equal(randomWithMode.randomCountry, true);
   assert.equal(randomWithMode.mode, 'nm');
-  assert.ok(api.COUNTRIES.length > 50);
+  assert.ok(api.COUNTRIES.length >= 100);
+});
+
+test('random country conditions use the Explorer list', () => {
+  const country = api.COUNTRIES.find((entry) => entry.name === 'Portugal');
+  assert.ok(country);
+  const details = api.describeCommand(country.name, { randomCountry: true });
+  assert.equal(details.map, country.name);
+  assert.equal(details.randomCountry, true);
+  assert.match(details.reason, /Explorer/);
 });

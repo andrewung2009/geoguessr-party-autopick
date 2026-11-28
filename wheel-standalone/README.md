@@ -31,7 +31,15 @@ Example:
 
 No right-clicking in Discord. No relay. No port forwarding.
 
-If the maps wheel lands on **Random country**, the script picks a random country for you, puts it in the Map slot, and applies it automatically. Then spin the modes wheel.
+If the maps wheel lands on **Random country**, the script picks from the **117 GeoGuessr Explorer country maps** in `config/countries.json`, uses the official Explorer slug, and applies it automatically. Normal map entries such as ACW, AARW, comp, and ASW are not part of this list.
+
+Refresh the Explorer list with:
+
+```powershell
+npm run build:countries
+```
+
+Then rebuild the userscript with `npm run build:wheel`.
 
 Press **Clear** between rounds if you want to drop the previous map and mode.
 
@@ -170,11 +178,18 @@ Use **Clear** in the panel to reset the selected map and mode before a new round
 
 ## Updating the map list
 
-The wheel script contains an embedded copy of `config/maps.json`.
+The wheel script contains embedded copies of `config/maps.json` and `config/countries.json`.
 
 After changing maps in the dashboard, the repository owner runs:
 
 ```powershell
+npm run build:wheel
+```
+
+After refreshing the Explorer country list, runs:
+
+```powershell
+npm run build:countries
 npm run build:wheel
 ```
 

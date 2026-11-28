@@ -102,6 +102,8 @@ Use this whenever you want to check or change the maps.
 ```powershell
 npm run verify-maps
 npm run verify-maps -- "comp NM"
+npm run build:countries
+npm run build:wheel
 node scripts/lookup-map-ids.js --write
 npm test
 ```
