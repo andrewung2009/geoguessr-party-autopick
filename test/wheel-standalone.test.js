@@ -51,9 +51,9 @@ test('generated wheel userscript has a config fingerprint', () => {
   assert.match(api.CONFIG_FINGERPRINT, /^[a-f0-9]{12}$/);
   assert.equal(api.CONFIG_MAP_COUNT, maps.length);
   assert.equal(api.COUNTRY_COUNT, built.countries.length);
-  assert.equal(api.SCRIPT_VERSION, '1.5.0');
+  assert.equal(api.SCRIPT_VERSION, '1.5.1');
   assert.ok(built.source.includes(api.CONFIG_FINGERPRINT));
-  assert.ok(built.source.includes('@version      1.5.0'));
+  assert.ok(built.source.includes('@version      1.5.1'));
 });
 
 test('wheel script embeds the Explorer country list', () => {

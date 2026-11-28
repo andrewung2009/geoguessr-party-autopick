@@ -1,8 +1,10 @@
 // ==UserScript==
 // @name         GeoGuessr Wheel Autopick
 // @namespace    https://geoguessr-party-autopick.local/wheel
-// @version      1.5.0
+// @version      1.5.1
 // @description  Apply a GeoGuessr party map and mode from a Wheel of Names result.
+// @updateURL    https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
+// @downloadURL  https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
 // @match        https://www.geoguessr.com/party*
 // @match        https://geoguessr.com/party*
 // @match        https://wheelofnames.com/*
@@ -21,7 +23,7 @@
   const IS_WHEEL = /(^|\.)wheelofnames\.com$/i.test(location.hostname);
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
 
-  const SCRIPT_VERSION = '1.5.0';
+  const SCRIPT_VERSION = '1.5.1';
   const MAPS = __MAP_DATA__;
   const COUNTRIES = __COUNTRIES_DATA__;
   const COUNTRY_COUNT = __COUNTRY_COUNT__;
