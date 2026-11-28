@@ -3,19 +3,22 @@
 const MODE_ALIASES = {
   move: ['move', 'moving', 'mv'],
   nm: ['nm', 'no move', 'nomove', 'no moving'],
-  nmpz: ['nmpz', 'no move no pan no zoom', 'no move no pan', 'no pan no zoom']
+  nmpz: ['nmpz', 'no move no pan no zoom', 'no move no pan', 'no pan no zoom'],
+  blink: ['blink', 'blink mode']
 };
 
 const MODE_LABELS = {
   move: 'Move',
   nm: 'NM',
-  nmpz: 'NMPZ'
+  nmpz: 'NMPZ',
+  blink: 'Blink (0.1s)'
 };
 
 const MODE_FLAGS = {
   move: { forbidMoving: false, forbidZooming: false, forbidRotating: false },
   nm: { forbidMoving: true, forbidZooming: false, forbidRotating: false },
-  nmpz: { forbidMoving: true, forbidZooming: true, forbidRotating: true }
+  nmpz: { forbidMoving: true, forbidZooming: true, forbidRotating: true },
+  blink: { forbidMoving: true, forbidZooming: true, forbidRotating: true }
 };
 
 function normalize(value) {

@@ -28,7 +28,8 @@
   const MODE_FLAGS = {
     move: { forbidMoving: false, forbidZooming: false, forbidRotating: false },
     nm: { forbidMoving: true, forbidZooming: false, forbidRotating: false },
-    nmpz: { forbidMoving: true, forbidZooming: true, forbidRotating: true }
+    nmpz: { forbidMoving: true, forbidZooming: true, forbidRotating: true },
+    blink: { forbidMoving: true, forbidZooming: true, forbidRotating: true }
   };
 
   let bridgeUrl = getValue('bridgeUrl', DEFAULT_BRIDGE_URL);
@@ -253,6 +254,14 @@
 
     if (job.mode && MODE_FLAGS[job.mode]) {
       Object.assign(next, MODE_FLAGS[job.mode]);
+    }
+
+    if (job.mode === 'blink') {
+      next.blinkMode = true;
+      next.blinkTimeTeamOne = 100;
+      next.blinkTimeTeamTwo = 100;
+    } else if (job.mode) {
+      next.blinkMode = false;
     }
 
     const response = await apiFetch(GAME_SETTINGS_URL, {

@@ -14,10 +14,11 @@ It works with all three layouts:
 
 The two separate-link flow is unchanged. On a multi-wheel page the panel shows `Multi-wheel link: 2 wheels`, and the script reads both wheels' results.
 
-Your two wheels:
+Your wheels:
 
-- Maps: `https://wheelofnames.com/mdj-r8h`
-- Modes: `https://wheelofnames.com/hru-dqk`
+- Maps only: `https://wheelofnames.com/mdj-r8h`
+- Modes only: `https://wheelofnames.com/hru-dqk`
+- Maps + Modes + Blink in one link: `https://wheelofnames.com/csj-xvn`
 
 The script keeps the last map result and last mode result, then combines them.
 
@@ -67,6 +68,7 @@ Wheel of Names supports multiple wheels on one page, and the script works with t
    Move
    NM
    NMPZ
+   Blink
    ```
 5. Rename Wheel 2 to `GeoGuessr Modes`.
 6. Click **Save**, then **Share**, and send the new single link.
@@ -91,6 +93,19 @@ Aliases: 50 50, 5050, fifty fifty
 ```
 
 So `50/50 NM` is clear: the map's default is NMPZ, but the wheel explicitly selected NM, so the final mode is NM.
+
+Blink shows:
+
+```
+Map: 50/50
+Full: A 50/50 World (NMPZ)
+Default: NMPZ | Wheel: Blink (0.1s)
+Final: Blink (0.1s + NMPZ)
+Why: Blink sets 0.1s + NMPZ; overrides default NMPZ
+Aliases: 50 50, 5050, fifty fifty
+```
+
+Blink sets both players’ blink timer to **0.1 seconds** and forces NMPZ. Selecting `Move`, `NM`, or `NMPZ` turns blink mode off.
 
 ### Copying a shared multi-wheel link
 
@@ -137,6 +152,7 @@ Examples:
 - `ACW NM`
 - `Malaysia Move`
 - `ER NMPZ`
+- `Malaysia Blink`
 - `comp NM`
 - `AMW` (uses the map's default mode)
 - `random NM` (weighted random map from the embedded map list)
@@ -146,6 +162,7 @@ Modes:
 - `move` / `moving`
 - `nm` / `no move`
 - `nmpz`
+- `blink` / `blink mode` → 0.1s blink for both players + NMPZ; Move/NM/NMPZ turn it off
 
 Map shorthands and aliases come from the user's dashboard (`config/maps.json`). If a wheel entry is not configured, the script searches GeoGuessr by that name.
 

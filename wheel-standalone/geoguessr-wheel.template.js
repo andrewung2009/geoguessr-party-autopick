@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoGuessr Wheel Autopick
 // @namespace    https://geoguessr-party-autopick.local/wheel
-// @version      1.3.0
+// @version      1.4.0
 // @description  Apply a GeoGuessr party map and mode from a Wheel of Names result.
 // @match        https://www.geoguessr.com/party*
 // @match        https://geoguessr.com/party*
@@ -21,7 +21,7 @@
   const IS_WHEEL = /(^|\.)wheelofnames\.com$/i.test(location.hostname);
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
 
-  const SCRIPT_VERSION = '1.3.0';
+  const SCRIPT_VERSION = '1.4.0';
   const MAPS = __MAP_DATA__;
   const CONFIG_FINGERPRINT = __CONFIG_FINGERPRINT__;
   const CONFIG_MAP_COUNT = __CONFIG_MAP_COUNT__;
@@ -29,19 +29,22 @@
   const MODE_ALIASES = {
     move: ['move', 'moving', 'mv'],
     nm: ['nm', 'no move', 'nomove', 'no moving'],
-    nmpz: ['nmpz', 'no move no pan no zoom', 'no move no pan', 'no pan no zoom']
+    nmpz: ['nmpz', 'no move no pan no zoom', 'no move no pan', 'no pan no zoom'],
+    blink: ['blink', 'blink mode']
   };
 
   const MODE_LABELS = {
     move: 'Move',
     nm: 'NM',
-    nmpz: 'NMPZ'
+    nmpz: 'NMPZ',
+    blink: 'Blink (0.1s)'
   };
 
   const MODE_FLAGS = {
     move: { forbidMoving: false, forbidZooming: false, forbidRotating: false },
     nm: { forbidMoving: true, forbidZooming: false, forbidRotating: false },
-    nmpz: { forbidMoving: true, forbidZooming: true, forbidRotating: true }
+    nmpz: { forbidMoving: true, forbidZooming: true, forbidRotating: true },
+    blink: { forbidMoving: true, forbidZooming: true, forbidRotating: true }
   };
 
   const ACTIVE_PARTY_URL = '/api/v4/parties/v2/active';
@@ -425,6 +428,7 @@
     if (parsed.error) return { error: parsed.error };
 
     const wheelMode = parsed.mode ? modeLabel(parsed.mode) : null;
+    const isBlink = parsed.mode === 'blink';
 
     if (!parsed.mapQuery) {
       return {
@@ -432,8 +436,12 @@
         full: null,
         defaultMode: null,
         wheelMode,
-        finalMode: wheelMode || 'unchanged',
-        reason: wheelMode ? 'Mode-only command' : 'Nothing to apply',
+        finalMode: isBlink ? 'Blink (0.1s + NMPZ)' : wheelMode || 'unchanged',
+        reason: isBlink
+          ? 'Blink mode: 0.1s for both players + NMPZ'
+          : wheelMode
+            ? 'Mode-only command'
+            : 'Nothing to apply',
         aliases: []
       };
     }
@@ -444,8 +452,10 @@
         full: 'Weighted random map',
         defaultMode: null,
         wheelMode,
-        finalMode: wheelMode || 'map default or unchanged',
-        reason: 'Weighted random map from the dashboard',
+        finalMode: isBlink ? 'Blink (0.1s + NMPZ)' : wheelMode || 'map default or unchanged',
+        reason: isBlink
+          ? 'Weighted random map + Blink 0.1s + NMPZ'
+          : 'Weighted random map from the dashboard',
         aliases: []
       };
     }
@@ -457,8 +467,10 @@
         full: null,
         defaultMode: null,
         wheelMode,
-        finalMode: wheelMode || 'unchanged',
-        reason: 'Not in the dashboard; the GeoGuessr tab will search it',
+        finalMode: isBlink ? 'Blink (0.1s + NMPZ)' : wheelMode || 'unchanged',
+        reason: isBlink
+          ? 'Not in the dashboard; search + Blink 0.1s + NMPZ'
+          : 'Not in the dashboard; the GeoGuessr tab will search it',
         aliases: [],
         listed: false
       };
@@ -469,7 +481,12 @@
     let finalMode = 'unchanged';
     let reason = 'No mode given; keep the current mode';
 
-    if (wheelMode) {
+    if (isBlink) {
+      finalMode = 'Blink (0.1s + NMPZ)';
+      reason = defaultMode
+        ? `Blink sets 0.1s + NMPZ; overrides default ${defaultMode}`
+        : 'Blink sets 0.1s for both players + NMPZ';
+    } else if (wheelMode) {
       finalMode = wheelMode;
       reason = defaultMode
         ? `Explicit ${wheelMode} overrides default ${defaultMode}`
@@ -566,6 +583,14 @@
 
     if (mode && MODE_FLAGS[mode]) {
       Object.assign(next, MODE_FLAGS[mode]);
+    }
+
+    if (mode === 'blink') {
+      next.blinkMode = true;
+      next.blinkTimeTeamOne = 100;
+      next.blinkTimeTeamTwo = 100;
+    } else if (mode) {
+      next.blinkMode = false;
     }
 
     const response = await apiFetch(GAME_SETTINGS_URL, {
@@ -792,9 +817,10 @@
   function getCombinedCommand() {
     const map = readMapResult();
     const mode = readModeResult();
-    return [map ? map.text : '', mode ? mode.text || modeLabel(mode.mode) : '']
-      .filter(Boolean)
-      .join(' ');
+    const modeText = mode
+      ? mode.command || (mode.mode === 'blink' ? 'Blink' : mode.text || modeLabel(mode.mode))
+      : '';
+    return [map ? map.text : '', modeText].filter(Boolean).join(' ');
   }
 
   function updateConditions(text) {
@@ -874,6 +900,7 @@
         setValue(KEYS.modeResult, {
           mode: classified.mode,
           text: modeLabel(classified.mode),
+          command: classified.mode === 'blink' ? 'Blink' : modeLabel(classified.mode),
           createdAt: Date.now()
         });
       }
@@ -887,7 +914,9 @@
     const map = readMapResult();
     const mode = readModeResult();
     const mapText = map ? map.text : '';
-    const modeText = mode ? mode.text || modeLabel(mode.mode) : '';
+    const modeText = mode
+      ? mode.command || (mode.mode === 'blink' ? 'Blink' : mode.text || modeLabel(mode.mode))
+      : '';
 
     let commandText = '';
     if (mapText && modeText) {

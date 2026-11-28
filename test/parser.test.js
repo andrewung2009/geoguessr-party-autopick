@@ -125,6 +125,21 @@ test('mode flags match GeoGuessr settings', () => {
     forbidZooming: true,
     forbidRotating: true
   });
+  assert.deepEqual(modeFlags('blink'), {
+    forbidMoving: true,
+    forbidZooming: true,
+    forbidRotating: true
+  });
+});
+
+test('parses blink as a mode', () => {
+  const alone = parseCommand('Blink');
+  assert.equal(alone.mapQuery, null);
+  assert.equal(alone.mode, 'blink');
+
+  const withMap = parseCommand('ACW Blink');
+  assert.equal(withMap.mapQuery, 'acw');
+  assert.equal(withMap.mode, 'blink');
 });
 
 test('weighted random is deterministic with a fixed roll', () => {

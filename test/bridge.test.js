@@ -396,3 +396,23 @@ test('bare random still picks a configured weighted random map', () => {
   assert.ok(result.job.map);
   assert.ok(TEST_MAPS.some((map) => map.shorthand === result.job.map.key));
 });
+
+test('Blink is a mode-only command', () => {
+  const bridge = makeTestBridge();
+  const result = bridge.createJob('Blink');
+
+  assert.equal(result.ok, true);
+  assert.equal(result.job.map, null);
+  assert.equal(result.job.mode, 'blink');
+  assert.equal(result.job.modeLabel, 'Blink (0.1s)');
+  assert.equal(bridge.lastMode, 'blink');
+});
+
+test('Blink can be combined with a map', () => {
+  const bridge = makeTestBridge();
+  const result = bridge.createJob('comp Blink');
+
+  assert.equal(result.ok, true);
+  assert.equal(result.job.map.key, 'comp');
+  assert.equal(result.job.mode, 'blink');
+});

@@ -50,9 +50,9 @@ test('generated wheel userscript is up to date', () => {
 test('generated wheel userscript has a config fingerprint', () => {
   assert.match(api.CONFIG_FINGERPRINT, /^[a-f0-9]{12}$/);
   assert.equal(api.CONFIG_MAP_COUNT, maps.length);
-  assert.equal(api.SCRIPT_VERSION, '1.3.0');
+  assert.equal(api.SCRIPT_VERSION, '1.4.0');
   assert.ok(built.source.includes(api.CONFIG_FINGERPRINT));
-  assert.ok(built.source.includes('@version      1.3.0'));
+  assert.ok(built.source.includes('@version      1.4.0'));
 });
 
 test('wheel script embeds every dashboard map', () => {
@@ -154,6 +154,10 @@ test('wheel script separates map results from mode results', () => {
   const randomOnly = api.classifyWheelResult('random');
   assert.equal(randomOnly.map, 'random');
   assert.equal(randomOnly.mode, null);
+
+  const blink = api.classifyWheelResult('Blink');
+  assert.equal(blink.map, undefined);
+  assert.equal(blink.mode, 'blink');
 });
 
 test('wheel script explains map conditions clearly', () => {
@@ -178,6 +182,17 @@ test('wheel script explains map conditions clearly', () => {
   const modeOnly = api.describeCommand('NM');
   assert.equal(modeOnly.map, null);
   assert.equal(modeOnly.finalMode, 'NM');
+
+  const blink = api.describeCommand('Blink');
+  assert.equal(blink.map, null);
+  assert.equal(blink.wheelMode, 'Blink (0.1s)');
+  assert.equal(blink.finalMode, 'Blink (0.1s + NMPZ)');
+  assert.match(blink.reason, /0\.1s/);
+
+  const blinkMap = api.describeCommand('50/50 Blink');
+  assert.equal(blinkMap.defaultMode, 'NMPZ');
+  assert.equal(blinkMap.finalMode, 'Blink (0.1s + NMPZ)');
+  assert.match(blinkMap.reason, /overrides default NMPZ/);
 
   const unlisted = api.describeCommand('Portugal');
   assert.equal(unlisted.listed, false);

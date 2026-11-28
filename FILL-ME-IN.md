@@ -124,7 +124,9 @@ Examples:
 - `Portugal` (after `random NM`; searches GeoGuessr and reuses NM)
 - `random` (weighted random map from your wheel)
 
-Modes: `move`, `nm`, `nmpz`.
+Modes: `move`, `nm`, `nmpz`, `blink`.
+
+`blink` sets both players' blink timer to 0.1 seconds and forces NMPZ. `move`, `nm`, and `nmpz` turn blink mode off.
 
 ### Random mode + country
 

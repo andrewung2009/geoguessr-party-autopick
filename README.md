@@ -113,6 +113,7 @@ These are GeoGuessr's internal web endpoints. They can change without notice. Th
 | `NM` | movement only, map unchanged |
 | `aarw move` | An Arbitrary Rural World + Move |
 | `world nmpz` | World + NMPZ |
+| `Malaysia blink` | Malaysia + 0.1s blink + NMPZ |
 | `random NM` | map unchanged; NM applied and remembered |
 | `Portugal` (after `random NM`) | Portugal searched on GeoGuessr + remembered NM |
 | `random` | weighted random map from your wheel |
@@ -122,6 +123,7 @@ Modes:
 - `move` / `moving` -> moving, zooming, rotating allowed
 - `nm` / `no move` -> no moving, zooming and rotating allowed
 - `nmpz` -> no moving, no panning, no zooming
+- `blink` / `blink mode` -> 0.1s blink for both players + NMPZ; other modes turn blink off
 
 If a single token is a mode word, it is treated as movement-only.
 
