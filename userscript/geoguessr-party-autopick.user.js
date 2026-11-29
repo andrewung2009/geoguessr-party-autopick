@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoGuessr Party Autopick
 // @namespace    https://geoguessr-party-autopick.local
-// @version      1.1.3
+// @version      1.1.4
 // @description  Applies GeoGuessr party map + movement settings from the local bridge.
 // @updateURL    https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/userscript/geoguessr-party-autopick.user.js
 // @downloadURL  https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/userscript/geoguessr-party-autopick.user.js
@@ -27,7 +27,7 @@
   const SEARCH_URL = '/api/v3/search/map';
   const SEARCH_V4_URL = '/api/v4/map-search';
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
-  const SCRIPT_VERSION = '1.1.3';
+  const SCRIPT_VERSION = '1.1.4';
 
   const MODE_FLAGS = {
     move: { forbidMoving: false, forbidZooming: false, forbidRotating: false },
@@ -876,6 +876,8 @@
   let announceSelfId = getValue('announceSelfId', '') || '';
   let announceParty = readJsonValue('announcePartyState', null);
   let announceChatToken = '';
+  let announcePartyTopic = '';
+  let announcePartySocket = null;
   let announceSendInFlight = false;
   let announceContextPromise = null;
   const announceChatTokens = new Map();
@@ -1315,6 +1317,7 @@
           key: pending.key,
           topic: info.topic,
           message,
+          detail: info.fallback ? 'party chat fallback' : 'in-game chat',
           ...announceDebugState()
         });
       } else {
@@ -1331,6 +1334,23 @@
     } finally {
       announceSendInFlight = false;
     }
+  }
+
+  function schedulePartyFallback() {
+    const topic = announcePartyTopic;
+    const socket = announcePartySocket;
+    if (!topic || !socket) return;
+
+    setTimeout(() => {
+      const pending = readJsonValue('announcePending', null);
+      if (!pending || pending.sent) return;
+      maybeSendPending({
+        topic,
+        accessToken: chatTokenForTopic(topic),
+        socket,
+        fallback: true
+      });
+    }, 5000);
   }
 
   function handlePartyGameStarted(payload) {
@@ -1377,6 +1397,8 @@
       mode: describeModeFromSettings(settings) || '',
       ...announceDebugState()
     });
+
+    schedulePartyFallback();
   }
 
   function parseSocketJson(data) {
@@ -1432,6 +1454,11 @@
       announceChatToken = message.accessToken;
       announceChatTokens.set(topic, message.accessToken);
     }
+
+    if (topic.startsWith('chat:Party:')) {
+      announcePartyTopic = topic;
+      announcePartySocket = socket;
+    }
   }
 
   function handleIncomingSocketFrame(socket, data) {
@@ -1440,6 +1467,23 @@
 
     if (message.code === 'Subscribed') {
       const topic = typeof message.topic === 'string' ? message.topic : '';
+
+      if (topic.startsWith('chat:Party:')) {
+        announcePartyTopic = topic;
+        announcePartySocket = socket;
+        setTimeout(() => {
+          const pending = readJsonValue('announcePending', null);
+          if (!pending || pending.sent) return;
+          maybeSendPending({
+            topic,
+            accessToken: chatTokenForTopic(topic),
+            socket,
+            fallback: true
+          });
+        }, 4000);
+        return;
+      }
+
       if (topic.startsWith('chat:InGame:')) {
         const info = {
           topic,

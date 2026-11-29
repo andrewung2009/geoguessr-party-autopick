@@ -68,7 +68,7 @@ test('bridge userscript is valid JavaScript', () => {
 });
 
 test('bridge userscript runs before GeoGuessr creates its socket', () => {
-  assert.ok(SOURCE.includes('@version      1.1.3'));
+  assert.ok(SOURCE.includes('@version      1.1.4'));
   assert.ok(SOURCE.includes('@run-at       document-start'));
   assert.ok(SOURCE.includes('@match        https://www.geoguessr.com/*'));
   assert.ok(SOURCE.includes("topic.startsWith('chat:InGame:')"));
@@ -167,7 +167,7 @@ test('bridge userscript posts announcement diagnostics to the local bridge', () 
 test('bridge userscript returns a debug snapshot of the page state', async () => {
   const snapshot = await api.debugSnapshot();
 
-  assert.equal(snapshot.version, '1.1.3');
+  assert.equal(snapshot.version, '1.1.4');
   assert.equal(snapshot.title, 'Test page');
   assert.equal(snapshot.pathname, '/');
   assert.equal(snapshot.buildId, 'test-build');

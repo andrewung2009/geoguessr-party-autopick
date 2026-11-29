@@ -246,6 +246,54 @@ test('announcer stays quiet when the local user is not the party owner', () => {
   assert.equal(frames.length, 1);
 });
 
+test('announcer falls back to party chat when in-game chat never subscribes', () => {
+  const { MockWebSocket, frames } = loadAnnouncer({
+    pathname: '/party/lobby/ABCDE',
+    storage: baseStorage({
+      ggWheelPartyState: {
+        partyId: 'party-1',
+        ownerId: 'user-1',
+        gameSettings: {
+          mapSlug: ACW_MAP_ID,
+          forbidMoving: false,
+          forbidZooming: false,
+          forbidRotating: false,
+          blinkMode: false
+        },
+        partySettings: {},
+        updatedAt: Date.now()
+      }
+    })
+  });
+
+  const socket = new MockWebSocket();
+  socket.send(
+    JSON.stringify({
+      code: 'Subscribe',
+      topic: 'chat:Party:TextMessages:party-1',
+      accessToken: 'party-token'
+    })
+  );
+
+  socket.addEventListener('message', () => {});
+  socket.emit('message', {
+    data: JSON.stringify({
+      code: 'PartyGameStarted',
+      payload: JSON.stringify({
+        lobbyId: 'lobby-1',
+        gameType: 'TeamDuels',
+        players: ['user-1']
+      })
+    })
+  });
+
+  const sent = frames.map((frame) => JSON.parse(frame)).find((frame) => frame.code === 'ChatMessage');
+  assert.ok(sent);
+  assert.equal(sent.topic, 'chat:Party:TextMessages:party-1');
+  assert.equal(sent.payload, 'Map: A Community World | Mode: Move');
+  assert.equal(sent.accessToken, 'party-token');
+});
+
 test('announcer turns PartyGameStarted into one in-game chat message', () => {
   const { MockWebSocket, frames, storage } = loadAnnouncer({
     pathname: '/party/lobby/ABCDE',
