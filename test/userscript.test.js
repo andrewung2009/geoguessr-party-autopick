@@ -20,6 +20,7 @@ function loadUserscriptApi(values = {}) {
     parseSocketJson,
     parseSocketPayload,
     postAnnounceDebug,
+    debugSnapshot,
     setAnnounceTestData(data) {
       if (data.mapNames) mapNames = data.mapNames;
       if (data.remoteCountries) remoteCountries = data.remoteCountries;
@@ -29,12 +30,18 @@ function loadUserscriptApi(values = {}) {
   );
 
   const gmCalls = [];
+  const pageWindow = { __GEOGUESSR_BUILD_ID__: 'test-build' };
   const context = {
     location: { hostname: 'example.com', pathname: '/' },
     document: {
       readyState: 'loading',
+      title: 'Test page',
+      visibilityState: 'visible',
       addEventListener() {}
     },
+    navigator: { userAgent: 'test-agent' },
+    window: pageWindow,
+    unsafeWindow: pageWindow,
     GM_getValue(key, fallback) {
       return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : fallback;
     },
@@ -61,7 +68,7 @@ test('bridge userscript is valid JavaScript', () => {
 });
 
 test('bridge userscript runs before GeoGuessr creates its socket', () => {
-  assert.ok(SOURCE.includes('@version      1.1.2'));
+  assert.ok(SOURCE.includes('@version      1.1.3'));
   assert.ok(SOURCE.includes('@run-at       document-start'));
   assert.ok(SOURCE.includes('@match        https://www.geoguessr.com/*'));
   assert.ok(SOURCE.includes("topic.startsWith('chat:InGame:')"));
@@ -155,6 +162,19 @@ test('bridge userscript posts announcement diagnostics to the local bridge', () 
   assert.equal(payload.stage, 'sent');
   assert.equal(payload.key, 'lobby-1');
   assert.equal(payload.message, 'Map: A Community World | Mode: NMPZ');
+});
+
+test('bridge userscript returns a debug snapshot of the page state', async () => {
+  const snapshot = await api.debugSnapshot();
+
+  assert.equal(snapshot.version, '1.1.3');
+  assert.equal(snapshot.title, 'Test page');
+  assert.equal(snapshot.pathname, '/');
+  assert.equal(snapshot.buildId, 'test-build');
+  assert.ok(snapshot.announcer);
+  assert.equal(snapshot.announcer.enabled, true);
+  assert.equal(snapshot.announcer.host, false);
+  assert.ok(Array.isArray(snapshot.announcer.recentErrors));
 });
 
 test('bridge userscript parses websocket frames safely', () => {

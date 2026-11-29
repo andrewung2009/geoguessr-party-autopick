@@ -535,6 +535,51 @@ test('announcement diagnostics endpoint requires the bridge secret', async () =>
   assert.ok(lines.some((line) => line.includes('[announce]')));
 });
 
+test('debug snapshot job reaches the userscript and returns its data', async () => {
+  const bridge = new Bridge(loadConfig());
+  bridge.lastClientPoll = Date.now();
+  const server = bridge.start();
+  if (!server.listening) await once(server, 'listening');
+
+  const port = server.address().port;
+
+  try {
+    const snapshotPromise = request(port, '/debug/snapshot', {
+      method: 'POST',
+      body: JSON.stringify({ timeoutMs: 3000 })
+    });
+
+    let job = null;
+    for (let attempt = 0; attempt < 20 && !job; attempt += 1) {
+      const next = await request(port, '/next');
+      if (next.status === 200 && next.body?.type === 'debug') job = next.body;
+      else await sleep(25);
+    }
+
+    assert.ok(job, 'the debug job should be delivered to the userscript');
+    assert.equal(job.action, 'snapshot');
+
+    const result = await request(port, '/result', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: job.id,
+        type: 'debug',
+        ok: true,
+        data: { version: 'test-snapshot', href: '/team-duels/test' }
+      })
+    });
+    assert.equal(result.status, 200);
+
+    const snapshot = await snapshotPromise;
+    assert.equal(snapshot.status, 200);
+    assert.equal(snapshot.body.ok, true);
+    assert.equal(snapshot.body.data.version, 'test-snapshot');
+    assert.equal(snapshot.body.data.href, '/team-duels/test');
+  } finally {
+    server.close();
+  }
+});
+
 test('Random country uses the Explorer country list', () => {
   const bridge = makeTestBridge({
     countries: [

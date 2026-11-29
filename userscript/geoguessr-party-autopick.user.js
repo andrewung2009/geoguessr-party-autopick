@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoGuessr Party Autopick
 // @namespace    https://geoguessr-party-autopick.local
-// @version      1.1.2
+// @version      1.1.3
 // @description  Applies GeoGuessr party map + movement settings from the local bridge.
 // @updateURL    https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/userscript/geoguessr-party-autopick.user.js
 // @downloadURL  https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/userscript/geoguessr-party-autopick.user.js
@@ -27,6 +27,7 @@
   const SEARCH_URL = '/api/v3/search/map';
   const SEARCH_V4_URL = '/api/v4/map-search';
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
+  const SCRIPT_VERSION = '1.1.3';
 
   const MODE_FLAGS = {
     move: { forbidMoving: false, forbidZooming: false, forbidRotating: false },
@@ -351,6 +352,24 @@
         await postResult({
           id: job.id,
           type: 'search',
+          ok: false,
+          message: error.message
+        });
+      }
+      return;
+    }
+
+    if (job.type === 'debug') {
+      try {
+        if (job.action !== 'snapshot') {
+          throw new Error(`Unknown debug action: ${job.action || 'missing'}`);
+        }
+        const data = await debugSnapshot();
+        await postResult({ id: job.id, type: 'debug', ok: true, data });
+      } catch (error) {
+        await postResult({
+          id: job.id,
+          type: 'debug',
           ok: false,
           message: error.message
         });
@@ -860,6 +879,7 @@
   let announceSendInFlight = false;
   let announceContextPromise = null;
   const announceChatTokens = new Map();
+  const recentErrors = [];
 
   function announceEnabled() {
     return getValue('announceOnStart', true) !== false;
@@ -886,6 +906,96 @@
     } catch {
       /* diagnostics must never break the announcement */
     }
+  }
+
+  function rememberError(source, message) {
+    recentErrors.push({
+      at: new Date().toISOString(),
+      source,
+      message: String(message || '').replace(/\s+/g, ' ').slice(0, 500)
+    });
+    if (recentErrors.length > 50) recentErrors.shift();
+  }
+
+  function readRecentErrors() {
+    return recentErrors.slice(-25);
+  }
+
+  function installConsoleHooks() {
+    const pageWindow = getPageWindow();
+    if (!pageWindow || pageWindow.__ggapConsoleHooked) return;
+    pageWindow.__ggapConsoleHooked = true;
+
+    try {
+      const pageConsole = pageWindow.console;
+      if (pageConsole && typeof pageConsole.error === 'function') {
+        const originalError = pageConsole.error.bind(pageConsole);
+        pageConsole.error = function (...args) {
+          try {
+            rememberError(
+              'console.error',
+              args.map((arg) => (arg && arg.stack) || String(arg)).join(' ')
+            );
+          } catch {
+            /* ignore */
+          }
+          return originalError(...args);
+        };
+      }
+    } catch {
+      /* ignore */
+    }
+
+    try {
+      pageWindow.addEventListener('error', (event) => {
+        rememberError(
+          'window.error',
+          event?.message || event?.error?.message || 'Unknown window error'
+        );
+      });
+      pageWindow.addEventListener('unhandledrejection', (event) => {
+        rememberError(
+          'unhandledrejection',
+          event?.reason?.message || String(event?.reason || 'Unknown rejection')
+        );
+      });
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function debugSnapshot() {
+    let party = null;
+    try {
+      party = await getActiveParty();
+    } catch {
+      /* ignore */
+    }
+
+    const pageWindow = getPageWindow();
+    return {
+      version: SCRIPT_VERSION,
+      href: location.href,
+      title: document.title,
+      pathname: location.pathname,
+      readyState: document.readyState,
+      visibility: document.visibilityState,
+      userAgent: navigator.userAgent,
+      buildId: pageWindow?.__GEOGUESSR_BUILD_ID__ || null,
+      announcer: {
+        selfId: announceSelfId,
+        party: announceParty,
+        pending: readJsonValue('announcePending', null),
+        lastApplied: readJsonValue('lastApplied', null),
+        host: isHostForParty(),
+        enabled: announceEnabled(),
+        debug: announceDebugEnabled(),
+        chatTokenCaptured: Boolean(announceChatToken),
+        chatTopics: Array.from(announceChatTokens.keys()),
+        recentErrors: readRecentErrors()
+      },
+      party
+    };
   }
 
   function applyPartySnapshot(party) {
@@ -1427,6 +1537,7 @@
 
   function bootAnnouncer() {
     installAnnouncerHooks();
+    installConsoleHooks();
     if (shouldSeedAnnouncer()) {
       postAnnounceDebug({
         stage: 'boot',

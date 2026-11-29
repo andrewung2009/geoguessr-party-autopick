@@ -239,6 +239,28 @@ class Bridge {
     return resultPromise;
   }
 
+  async runDebugJob(action, timeoutMs = 10000) {
+    if (!this.hasRecentClient()) {
+      return {
+        ok: false,
+        message:
+          'GeoGuessr tab is not connected. Open the party page and make sure the Tampermonkey script is running.'
+      };
+    }
+
+    const job = {
+      id: `debug-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      type: 'debug',
+      createdAt: Date.now(),
+      ...action
+    };
+
+    const bounded = Math.min(Math.max(Number(timeoutMs) || 10000, 1000), 30000);
+    const promise = this.waitForResult(job, bounded);
+    this.enqueueJob(job);
+    return promise;
+  }
+
   preparePreviewMaps(mapsInput) {
     const inputMaps =
       Array.isArray(mapsInput) && mapsInput.length > 0
@@ -443,7 +465,9 @@ class Bridge {
       mode: payload.mode || null,
       modeLabel: payload.mode ? modeLabel(payload.mode) : null,
       modeSource: entry?.job?.modeSource || null,
-      ignoredRandom: Boolean(entry?.job?.ignoredRandom)
+      ignoredRandom: Boolean(entry?.job?.ignoredRandom),
+      type: payload.type || null,
+      data: payload.data ?? null
     };
 
     if (entry) {
@@ -826,6 +850,17 @@ class Bridge {
         const body = await this.readBody(req);
         const result = this.handleResult(body);
         this.sendJson(res, result.ok ? 200 : 400, result);
+      } catch (error) {
+        this.sendJson(res, 400, { ok: false, message: error.message });
+      }
+      return;
+    }
+
+    if (req.method === 'POST' && path === '/debug/snapshot') {
+      try {
+        const body = await this.readBody(req);
+        const result = await this.runDebugJob({ action: 'snapshot' }, body.timeoutMs);
+        this.sendJson(res, result.ok ? 200 : 422, result);
       } catch (error) {
         this.sendJson(res, 400, { ok: false, message: error.message });
       }
