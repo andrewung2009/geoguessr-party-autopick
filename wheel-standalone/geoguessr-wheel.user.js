@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoGuessr Wheel Autopick
 // @namespace    https://geoguessr-party-autopick.local/wheel
-// @version      1.8.1
+// @version      1.8.2
 // @description  Apply a GeoGuessr party map and mode from a Wheel of Names result.
 // @updateURL    https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
 // @downloadURL  https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
@@ -26,7 +26,7 @@
   const IS_WHEEL = /(^|\.)wheelofnames\.com$/i.test(location.hostname);
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
 
-  const SCRIPT_VERSION = '1.8.1';
+  const SCRIPT_VERSION = '1.8.2';
   const MAPS = [
   {
     "shorthand": "ACW",
@@ -2146,7 +2146,11 @@
           key: pending.key,
           topic: info.topic,
           message,
-          detail: info.fallback ? 'party chat fallback' : 'in-game chat',
+          detail: info.fallback
+            ? info.immediate
+              ? 'party chat at game start'
+              : 'party chat fallback'
+            : 'in-game chat',
           ...announceDebugState()
         });
       } else {
@@ -2179,7 +2183,7 @@
         socket,
         fallback: true
       });
-    }, 5000);
+    }, 1500);
   }
 
   function handlePartyGameStarted(payload) {
@@ -2226,6 +2230,18 @@
     });
 
     schedulePartyFallback();
+
+    // Send the party-chat copy immediately: everyone is already subscribed
+    // there, so it does not need to wait for the game view to mount.
+    if (announcePartyTopic && announcePartySocket) {
+      maybeSendPending({
+        topic: announcePartyTopic,
+        accessToken: chatTokenForTopic(announcePartyTopic),
+        socket: announcePartySocket,
+        fallback: true,
+        immediate: true
+      });
+    }
   }
 
   function parseSocketJson(data) {
@@ -2307,7 +2323,7 @@
             socket,
             fallback: true
           });
-        }, 4000);
+        }, 600);
         return;
       }
 
@@ -2325,7 +2341,7 @@
         });
         // Prefer the all-chat topic (no team suffix). A suffixed team topic
         // waits longer so the all-chat confirmation can win the race.
-        const delay = topic.split(':').length > 4 ? 2500 : 1200;
+        const delay = topic.split(':').length > 4 ? 800 : 400;
         setTimeout(() => {
           maybeSendPending(info);
         }, delay);

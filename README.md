@@ -108,7 +108,7 @@ When the host starts a party game, the host's userscript sends one message to th
 Map: A Community World | Mode: NMPZ
 ```
 
-The message uses the same in-game chat websocket topic that GeoGuessr's own chat box uses. If the in-game chat never becomes available (for example on a mobile viewport), it falls back to the party chat after a few seconds. It is sent by the party owner's browser only, so other players running the wheel script do not duplicate it. The game's final settings are read at start time, so locked defaults are reflected (`AMW` always shows `Move`, `ASW` always shows `NMPZ`) and Blink shows `Blink (0.1s)`.
+The message is posted to the party chat immediately when the host starts the game, because everyone is already subscribed there. If the party chat is unavailable, it uses the in-game chat as soon as GeoGuessr confirms that topic. It is sent by the party owner's browser only, so other players running the wheel script do not duplicate it. The game's final settings are read at start time, so locked defaults are reflected (`AMW` always shows `Move`, `ASW` always shows `NMPZ`) and Blink shows `Blink (0.1s)`.
 
 The toggle is in **GG Autopick -> Settings -> Announce the map and mode in GeoGuessr chat when a game starts** (on by default).
 
