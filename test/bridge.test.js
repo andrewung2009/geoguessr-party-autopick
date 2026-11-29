@@ -466,6 +466,7 @@ test('announcement diagnostics are sanitized before logging', () => {
     const result = bridge.handleAnnounceDebug({
       stage: 'sent\ninjected',
       ok: true,
+      source: 'wheel',
       key: 'lobby-1',
       host: true,
       enabled: true,
@@ -485,6 +486,7 @@ test('announcement diagnostics are sanitized before logging', () => {
   assert.equal(lines.length, 1);
   assert.match(lines[0], /^\[announce\] /);
   assert.match(lines[0], /stage="sent injected"/);
+  assert.match(lines[0], /source="wheel"/);
   assert.match(lines[0], /host=true/);
   assert.match(lines[0], /topic="chat:InGame:TextMessages:game-1"/);
   assert.doesNotMatch(lines[0], /must-not-be-logged/);
@@ -507,6 +509,17 @@ test('announcement diagnostics endpoint requires the bridge secret', async () =>
     });
     assert.equal(good.status, 200);
     assert.equal(good.body.ok, true);
+
+    const wheel = await request(port, '/announce-debug', {
+      method: 'POST',
+      body: JSON.stringify({ stage: 'wheel-test', host: true }),
+      headers: {
+        'X-Bridge-Secret': 'wrong-secret',
+        'X-Announce-Source': 'gg-autopick'
+      }
+    });
+    assert.equal(wheel.status, 200);
+    assert.equal(wheel.body.ok, true);
 
     const bad = await request(port, '/announce-debug', {
       method: 'POST',

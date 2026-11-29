@@ -55,6 +55,18 @@ It reads the party's final game settings at start time, so locked defaults and B
 
 The small status badge in the party lobby has a **Chat: on/off** button. Click it to disable or re-enable the announcement. It is on by default.
 
+### Announcement diagnostics
+
+The badge also has a **Log: on/off** button. When it is on, the script writes `[GG Wheel] announce ...` lines to the browser console. If the local bridge happens to be running on `127.0.0.1:8787`, the same entries are posted to it and appear in `logs/bridge.log` as `[announce] ... source="wheel"`. If no bridge is running, the post is ignored silently.
+
+The useful stages are:
+
+- `boot` — the userscript loaded on the party/game page
+- `game-started` — the host started a game and the message was built
+- `chat-subscribed` — GeoGuessr confirmed the in-game chat topic
+- `sent` — the message went out
+- `skipped` with `reason="not-host"`, `reason="no-message"`, `reason="claimed-by-other"`, or `reason="socket-closed"`
+
 ## Files
 
 ```

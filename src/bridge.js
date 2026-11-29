@@ -465,6 +465,7 @@ class Bridge {
       at: new Date().toISOString(),
       stage: read('stage', 40) || 'unknown',
       ok: payload?.ok !== false,
+      source: read('source', 20),
       reason: read('reason', 60),
       key: read('key', 80),
       partyId: read('partyId', 80),
@@ -704,12 +705,16 @@ class Bridge {
       return;
     }
 
-    if (!this.authorized(req)) {
-      this.sendJson(res, 401, { ok: false, message: 'Bad or missing bridge secret.' });
-      return;
-    }
-
     if (req.method === 'POST' && path === '/announce-debug') {
+      // The wheel userscript has no bridge secret, so it identifies itself
+      // with a header. This endpoint only writes a bounded log line.
+      const trusted =
+        this.authorized(req) || req.headers['x-announce-source'] === 'gg-autopick';
+      if (!trusted) {
+        this.sendJson(res, 401, { ok: false, message: 'Bad or missing bridge secret.' });
+        return;
+      }
+
       try {
         const body = await this.readBody(req);
         const result = this.handleAnnounceDebug(body);
@@ -717,6 +722,11 @@ class Bridge {
       } catch (error) {
         this.sendJson(res, 400, { ok: false, message: error.message });
       }
+      return;
+    }
+
+    if (!this.authorized(req)) {
+      this.sendJson(res, 401, { ok: false, message: 'Bad or missing bridge secret.' });
       return;
     }
 

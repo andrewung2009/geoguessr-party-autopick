@@ -61,7 +61,7 @@ test('bridge userscript is valid JavaScript', () => {
 });
 
 test('bridge userscript runs before GeoGuessr creates its socket', () => {
-  assert.ok(SOURCE.includes('@version      1.1.1'));
+  assert.ok(SOURCE.includes('@version      1.1.2'));
   assert.ok(SOURCE.includes('@run-at       document-start'));
   assert.ok(SOURCE.includes('@match        https://www.geoguessr.com/*'));
   assert.ok(SOURCE.includes("topic.startsWith('chat:InGame:')"));
@@ -151,6 +151,7 @@ test('bridge userscript posts announcement diagnostics to the local bridge', () 
   assert.equal(call.headers['X-Bridge-Secret'], 'test-secret');
 
   const payload = JSON.parse(call.data);
+  assert.equal(payload.source, 'bridge');
   assert.equal(payload.stage, 'sent');
   assert.equal(payload.key, 'lobby-1');
   assert.equal(payload.message, 'Map: A Community World | Mode: NMPZ');

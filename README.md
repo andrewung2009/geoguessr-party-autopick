@@ -127,6 +127,8 @@ If no message appears in game, the last line usually says why: `reason="not-host
 
 The diagnostics toggle is in **GG Autopick -> Settings -> Log chat-announcement diagnostics to the bridge**. It is on by default. Diagnostics are only sent to the local bridge; they never include the GeoGuessr access token.
 
+The standalone wheel script has the same reporting under its **Log: on/off** badge button. It prints `[GG Wheel] announce ...` in the browser console and, when the local bridge is running, also posts to `logs/bridge.log` with `source="wheel"`.
+
 ## Command format
 
 ```

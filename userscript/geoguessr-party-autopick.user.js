@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoGuessr Party Autopick
 // @namespace    https://geoguessr-party-autopick.local
-// @version      1.1.1
+// @version      1.1.2
 // @description  Applies GeoGuessr party map + movement settings from the local bridge.
 // @updateURL    https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/userscript/geoguessr-party-autopick.user.js
 // @downloadURL  https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/userscript/geoguessr-party-autopick.user.js
@@ -882,7 +882,7 @@
   function postAnnounceDebug(payload) {
     if (!announceDebugEnabled() || !bridgeSecret) return;
     try {
-      bridgePost('/announce-debug', payload, 5000).catch(() => {});
+      bridgePost('/announce-debug', { source: 'bridge', ...payload }, 5000).catch(() => {});
     } catch {
       /* diagnostics must never break the announcement */
     }

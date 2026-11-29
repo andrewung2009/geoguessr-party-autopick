@@ -23,6 +23,7 @@ function loadAnnouncer(options = {}) {
   const built = buildUserscript();
   const storage = createStorage(options.storage || {});
   const frames = [];
+  const debugCalls = [];
   const localStorageData = new Map();
 
   class MockWebSocket {
@@ -67,6 +68,10 @@ function loadAnnouncer(options = {}) {
     },
     GM_addValueChangeListener() {},
     GM_addStyle() {},
+    GM_xmlhttpRequest(options) {
+      debugCalls.push(options);
+      if (options.onload) options.onload({ status: 200, responseText: '{}' });
+    },
     localStorage: {
       getItem(key) {
         return localStorageData.has(key) ? localStorageData.get(key) : null;
@@ -90,13 +95,13 @@ function loadAnnouncer(options = {}) {
     },
     clearInterval() {},
     clearTimeout() {},
-    console
+    console: { info() {}, log() {}, warn() {}, error() {} }
   };
 
   vm.createContext(context);
   vm.runInContext(built.source, context);
 
-  return { context, MockWebSocket, frames, storage, localStorageData };
+  return { context, MockWebSocket, frames, storage, localStorageData, debugCalls };
 }
 
 const ACW_MAP_ID = '62a44b22040f04bd36e8a914';
@@ -124,7 +129,7 @@ function baseStorage(overrides = {}) {
 
 test('announcer posts the map and mode to in-game chat on game start', () => {
   const now = Date.now();
-  const { MockWebSocket, frames } = loadAnnouncer({
+  const { MockWebSocket, frames, debugCalls } = loadAnnouncer({
     storage: baseStorage({
       ggWheelAnnouncePending: {
         key: 'lobby-1',
@@ -160,6 +165,14 @@ test('announcer posts the map and mode to in-game chat on game start', () => {
   assert.equal(sent.topic, 'chat:InGame:TextMessages:game-123');
   assert.equal(sent.payload, 'Map: A Community World | Mode: NMPZ');
   assert.equal(sent.accessToken, 'test-token');
+
+  const sentDebug = debugCalls
+    .map((call) => ({ headers: call.headers, payload: JSON.parse(call.data) }))
+    .find((call) => call.payload.stage === 'sent');
+  assert.ok(sentDebug);
+  assert.equal(sentDebug.headers['X-Announce-Source'], 'gg-autopick');
+  assert.equal(sentDebug.payload.message, 'Map: A Community World | Mode: NMPZ');
+  assert.equal(sentDebug.payload.key, 'lobby-1');
 });
 
 test('announcer uses the server-confirmed chat topic when it has a suffix', () => {

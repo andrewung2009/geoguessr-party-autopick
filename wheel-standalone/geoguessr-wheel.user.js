@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoGuessr Wheel Autopick
 // @namespace    https://geoguessr-party-autopick.local/wheel
-// @version      1.7.0
+// @version      1.8.0
 // @description  Apply a GeoGuessr party map and mode from a Wheel of Names result.
 // @updateURL    https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
 // @downloadURL  https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
@@ -13,6 +13,9 @@
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
 // @grant        GM_addStyle
+// @grant        GM_xmlhttpRequest
+// @connect      127.0.0.1
+// @connect      localhost
 // @run-at       document-start
 // @noframes
 // ==/UserScript==
@@ -23,7 +26,7 @@
   const IS_WHEEL = /(^|\.)wheelofnames\.com$/i.test(location.hostname);
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
 
-  const SCRIPT_VERSION = '1.7.0';
+  const SCRIPT_VERSION = '1.8.0';
   const MAPS = [
   {
     "shorthand": "ACW",
@@ -1048,6 +1051,7 @@
     lastRandom: 'ggWheelLastRandom',
     copyData: 'ggWheelCopyData',
     announceEnabled: 'ggWheelAnnounceOnStart',
+    announceDebug: 'ggWheelAnnounceDebug',
     partyState: 'ggWheelPartyState',
     selfId: 'ggWheelSelfId',
     announcePending: 'ggWheelAnnouncePending',
@@ -1713,12 +1717,17 @@
       <span id="ggw-geo-dot" class="ggw-dot"></span>
       <span id="ggw-geo-text">Wheel Autopick ready</span>
       <button id="ggw-announce-toggle" type="button">Chat: on</button>
+      <button id="ggw-debug-toggle" type="button">Log: on</button>
     `;
     document.body.appendChild(root);
     document.getElementById('ggw-announce-toggle').addEventListener('click', () => {
       setAnnounceEnabled(!announceEnabled());
     });
+    document.getElementById('ggw-debug-toggle').addEventListener('click', () => {
+      setAnnounceDebugEnabled(!announceDebugEnabled());
+    });
     updateAnnounceToggle();
+    updateDebugToggle();
   }
 
   function showGeoStatus(result) {
@@ -1747,6 +1756,56 @@
     return getValue(KEYS.announceEnabled, true) !== false;
   }
 
+  function announceDebugEnabled() {
+    return getValue(KEYS.announceDebug, true) !== false;
+  }
+
+  function setAnnounceDebugEnabled(value) {
+    setValue(KEYS.announceDebug, Boolean(value));
+    updateDebugToggle();
+  }
+
+  function announceDebugState() {
+    return {
+      partyId: announceParty?.partyId || '',
+      selfId: announceSelfId || '',
+      ownerId: announceParty?.ownerId || '',
+      host: isHostForParty(),
+      enabled: announceEnabled()
+    };
+  }
+
+  function postAnnounceDebug(payload) {
+    if (!announceDebugEnabled()) return;
+
+    const body = { ...payload, source: 'wheel', at: Date.now() };
+    try {
+      console.info('[GG Wheel] announce', body);
+    } catch {
+      /* ignore */
+    }
+
+    if (typeof GM_xmlhttpRequest !== 'function') return;
+
+    try {
+      GM_xmlhttpRequest({
+        method: 'POST',
+        url: 'http://127.0.0.1:8787/announce-debug',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Announce-Source': 'gg-autopick'
+        },
+        data: JSON.stringify(body),
+        timeout: 4000,
+        onload: () => {},
+        onerror: () => {},
+        ontimeout: () => {}
+      });
+    } catch {
+      /* diagnostics must never break the announcement */
+    }
+  }
+
   function setAnnounceEnabled(value) {
     setValue(KEYS.announceEnabled, Boolean(value));
     updateAnnounceToggle();
@@ -1760,6 +1819,16 @@
     button.title = enabled
       ? 'Map and mode are announced in GeoGuessr chat when a game starts'
       : 'Chat announcement is off';
+  }
+
+  function updateDebugToggle() {
+    const button = document.getElementById('ggw-debug-toggle');
+    if (!button) return;
+    const enabled = announceDebugEnabled();
+    button.textContent = enabled ? 'Log: on' : 'Log: off';
+    button.title = enabled
+      ? 'Announcement diagnostics go to the browser console and local bridge'
+      : 'Announcement diagnostics are off';
   }
 
   function applyPartySnapshot(party) {
@@ -1997,17 +2066,45 @@
       const pending = readObjectValue(KEYS.announcePending, null);
       if (!pending || pending.sent) return;
       if (Date.now() - Number(pending.at || 0) > ANNOUNCE_TTL) {
+        postAnnounceDebug({
+          stage: 'skipped',
+          reason: 'stale',
+          key: pending.key,
+          ...announceDebugState()
+        });
         setValue(KEYS.announcePending, null);
         return;
       }
-      if (!announceEnabled()) return;
+      if (!announceEnabled()) {
+        postAnnounceDebug({
+          stage: 'skipped',
+          reason: 'disabled',
+          key: pending.key,
+          ...announceDebugState()
+        });
+        return;
+      }
 
       if (!isHostForParty()) {
         await ensureAnnounceContext();
-        if (!isHostForParty()) return;
+        if (!isHostForParty()) {
+          postAnnounceDebug({
+            stage: 'skipped',
+            reason: 'not-host',
+            key: pending.key,
+            ...announceDebugState()
+          });
+          return;
+        }
       }
 
       if (alreadyAnnounced(pending.key)) {
+        postAnnounceDebug({
+          stage: 'skipped',
+          reason: 'already-announced',
+          key: pending.key,
+          ...announceDebugState()
+        });
         setValue(KEYS.announcePending, null);
         return;
       }
@@ -2017,9 +2114,23 @@
         message = buildAnnouncementMessage();
         if (message) setValue(KEYS.announcePending, { ...pending, message });
       }
-      if (!message) return;
+      if (!message) {
+        postAnnounceDebug({
+          stage: 'skipped',
+          reason: 'no-message',
+          key: pending.key,
+          ...announceDebugState()
+        });
+        return;
+      }
 
       if (!claimAnnouncement(pending.key)) {
+        postAnnounceDebug({
+          stage: 'skipped',
+          reason: 'claimed-by-other',
+          key: pending.key,
+          ...announceDebugState()
+        });
         setValue(KEYS.announcePending, null);
         return;
       }
@@ -2027,8 +2138,24 @@
       if (sendChatMessage(info, message)) {
         rememberAnnounced(pending.key);
         setValue(KEYS.announcePending, null);
+        postAnnounceDebug({
+          stage: 'sent',
+          ok: true,
+          key: pending.key,
+          topic: info.topic,
+          message,
+          ...announceDebugState()
+        });
       } else {
         releaseAnnouncement(pending.key);
+        postAnnounceDebug({
+          stage: 'send-failed',
+          ok: false,
+          reason: 'socket-closed',
+          key: pending.key,
+          topic: info.topic,
+          ...announceDebugState()
+        });
       }
     } finally {
       announceSendInFlight = false;
@@ -2047,14 +2174,35 @@
     if (existing && existing.key === key && Date.now() - Number(existing.at || 0) < ANNOUNCE_TTL) {
       return;
     }
-    if (alreadyAnnounced(key)) return;
+    if (alreadyAnnounced(key)) {
+      postAnnounceDebug({
+        stage: 'skipped',
+        reason: 'already-announced',
+        key,
+        ...announceDebugState()
+      });
+      return;
+    }
 
+    const message = buildAnnouncementMessage();
+    const settings = announceParty?.gameSettings || {};
     setValue(KEYS.announcePending, {
       key,
       partyId: announceParty?.partyId || '',
-      message: buildAnnouncementMessage(),
+      message,
       at: Date.now(),
       sent: false
+    });
+
+    postAnnounceDebug({
+      stage: 'game-started',
+      key,
+      message: message || '',
+      mapSlug: settings.mapSlug || '',
+      mapName:
+        resolvePartyMapName(settings.mapSlug || '', readObjectValue(KEYS.lastApplied, null)) || '',
+      mode: describeModeFromSettings(settings) || '',
+      ...announceDebugState()
     });
   }
 
@@ -2125,6 +2273,12 @@
           accessToken: chatTokenForTopic(topic),
           socket
         };
+        postAnnounceDebug({
+          stage: 'chat-subscribed',
+          topic,
+          detail: info.accessToken ? 'access token captured' : 'no access token',
+          ...announceDebugState()
+        });
         // Prefer the all-chat topic (no team suffix). A suffixed team topic
         // waits longer so the all-chat confirmation can win the race.
         const delay = topic.split(':').length > 4 ? 2500 : 1200;
@@ -2210,13 +2364,21 @@
 
   function bootAnnouncer() {
     installAnnouncerHooks();
-    if (shouldSeedAnnouncer()) ensureAnnounceContext();
+    if (shouldSeedAnnouncer()) {
+      postAnnounceDebug({
+        stage: 'boot',
+        path: location.pathname,
+        ...announceDebugState()
+      });
+      ensureAnnounceContext();
+    }
   }
 
   function bootGeo() {
     startHeartbeat();
     buildGeoBadge();
     updateAnnounceToggle();
+    updateDebugToggle();
 
     const pending = getValue(KEYS.command, null);
     if (pending) handleWheelCommand(pending);
@@ -2771,14 +2933,14 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        max-width: 360px;
+        max-width: 460px;
         padding: 8px 12px;
         border-radius: 999px;
         background: #111827;
         box-shadow: 0 8px 24px rgba(0,0,0,.35);
         font-weight: 600;
       }
-      #ggw-announce-toggle {
+      #ggw-announce-toggle, #ggw-debug-toggle {
         margin-left: 2px;
         padding: 3px 7px;
         border: 0;
@@ -2790,7 +2952,7 @@
         font-weight: 700;
         cursor: pointer;
       }
-      #ggw-announce-toggle:hover { background: #4b5563; }
+      #ggw-announce-toggle:hover, #ggw-debug-toggle:hover { background: #4b5563; }
       .ggw-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 700; }
       #ggw-wheel-collapse {
         margin-left: auto;
