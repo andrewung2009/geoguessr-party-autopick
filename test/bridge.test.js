@@ -456,6 +456,72 @@ test('config payload includes Explorer countries for the chat announcer', () => 
   assert.ok(Array.isArray(payload.maps));
 });
 
+test('announcement diagnostics are sanitized before logging', () => {
+  const bridge = makeTestBridge();
+  const lines = [];
+  const original = console.log;
+  console.log = (...args) => lines.push(args.join(' '));
+
+  try {
+    const result = bridge.handleAnnounceDebug({
+      stage: 'sent\ninjected',
+      ok: true,
+      key: 'lobby-1',
+      host: true,
+      enabled: true,
+      message: 'Map: A Community World | Mode: NMPZ\nsecond line',
+      topic: 'chat:InGame:TextMessages:game-1',
+      accessToken: 'must-not-be-logged'
+    });
+
+    assert.equal(result.ok, true);
+    assert.equal(result.entry.stage, 'sent injected');
+    assert.equal(result.entry.message, 'Map: A Community World | Mode: NMPZ second line');
+    assert.equal(result.entry.accessToken, undefined);
+  } finally {
+    console.log = original;
+  }
+
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^\[announce\] /);
+  assert.match(lines[0], /stage="sent injected"/);
+  assert.match(lines[0], /host=true/);
+  assert.match(lines[0], /topic="chat:InGame:TextMessages:game-1"/);
+  assert.doesNotMatch(lines[0], /must-not-be-logged/);
+});
+
+test('announcement diagnostics endpoint requires the bridge secret', async () => {
+  const bridge = new Bridge(loadConfig());
+  const server = bridge.start();
+  if (!server.listening) await once(server, 'listening');
+
+  const port = server.address().port;
+  const original = console.log;
+  const lines = [];
+  console.log = (...args) => lines.push(args.join(' '));
+
+  try {
+    const good = await request(port, '/announce-debug', {
+      method: 'POST',
+      body: JSON.stringify({ stage: 'boot', path: '/party/lobby/ABCDE', host: true })
+    });
+    assert.equal(good.status, 200);
+    assert.equal(good.body.ok, true);
+
+    const bad = await request(port, '/announce-debug', {
+      method: 'POST',
+      body: '{}',
+      headers: { 'X-Bridge-Secret': 'wrong-secret' }
+    });
+    assert.equal(bad.status, 401);
+  } finally {
+    console.log = original;
+    server.close();
+  }
+
+  assert.ok(lines.some((line) => line.includes('[announce]')));
+});
+
 test('Random country uses the Explorer country list', () => {
   const bridge = makeTestBridge({
     countries: [

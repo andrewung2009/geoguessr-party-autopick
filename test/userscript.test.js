@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '..');
 const USERSCRIPT_PATH = path.join(ROOT, 'userscript', 'geoguessr-party-autopick.user.js');
 const SOURCE = fs.readFileSync(USERSCRIPT_PATH, 'utf8');
 
-function loadUserscriptApi() {
+function loadUserscriptApi(values = {}) {
   const source = SOURCE.replace(
     /\n\}\)\(\);\s*$/,
     `\n  globalThis.__apTest = {
@@ -19,6 +19,7 @@ function loadUserscriptApi() {
     resolvePartyMapName,
     parseSocketJson,
     parseSocketPayload,
+    postAnnounceDebug,
     setAnnounceTestData(data) {
       if (data.mapNames) mapNames = data.mapNames;
       if (data.remoteCountries) remoteCountries = data.remoteCountries;
@@ -27,6 +28,7 @@ function loadUserscriptApi() {
   };\n})();\n`
   );
 
+  const gmCalls = [];
   const context = {
     location: { hostname: 'example.com', pathname: '/' },
     document: {
@@ -34,16 +36,21 @@ function loadUserscriptApi() {
       addEventListener() {}
     },
     GM_getValue(key, fallback) {
-      return fallback;
+      return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : fallback;
     },
     GM_setValue() {},
     GM_deleteValue() {},
     GM_addStyle() {},
+    GM_xmlhttpRequest(options) {
+      gmCalls.push(options);
+      if (options.onload) options.onload({ status: 200, responseText: '{}' });
+    },
     console
   };
 
   vm.createContext(context);
   vm.runInContext(source, context);
+  context.__apTest.gmCalls = gmCalls;
   return context.__apTest;
 }
 
@@ -54,7 +61,7 @@ test('bridge userscript is valid JavaScript', () => {
 });
 
 test('bridge userscript runs before GeoGuessr creates its socket', () => {
-  assert.ok(SOURCE.includes('@version      1.1.0'));
+  assert.ok(SOURCE.includes('@version      1.1.1'));
   assert.ok(SOURCE.includes('@run-at       document-start'));
   assert.ok(SOURCE.includes('@match        https://www.geoguessr.com/*'));
   assert.ok(SOURCE.includes("topic.startsWith('chat:InGame:')"));
@@ -125,6 +132,28 @@ test('bridge userscript resolves map and country names', () => {
     api.resolvePartyMapName('unknown', { mapId: 'other', mapName: 'Last Applied' }),
     'unknown'
   );
+});
+
+test('bridge userscript posts announcement diagnostics to the local bridge', () => {
+  const diagnosticApi = loadUserscriptApi({ bridgeSecret: 'test-secret' });
+
+  diagnosticApi.postAnnounceDebug({
+    stage: 'sent',
+    ok: true,
+    key: 'lobby-1',
+    message: 'Map: A Community World | Mode: NMPZ'
+  });
+
+  assert.equal(diagnosticApi.gmCalls.length, 1);
+  const call = diagnosticApi.gmCalls[0];
+  assert.equal(call.method, 'POST');
+  assert.equal(call.url, 'http://127.0.0.1:8787/announce-debug');
+  assert.equal(call.headers['X-Bridge-Secret'], 'test-secret');
+
+  const payload = JSON.parse(call.data);
+  assert.equal(payload.stage, 'sent');
+  assert.equal(payload.key, 'lobby-1');
+  assert.equal(payload.message, 'Map: A Community World | Mode: NMPZ');
 });
 
 test('bridge userscript parses websocket frames safely', () => {

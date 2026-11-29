@@ -455,6 +455,42 @@ class Bridge {
     return { ok: true };
   }
 
+  handleAnnounceDebug(payload) {
+    const read = (key, max) => {
+      const value = payload && payload[key] != null ? String(payload[key]) : '';
+      return value.replace(/[\r\n\t]+/g, ' ').trim().slice(0, max);
+    };
+
+    const entry = {
+      at: new Date().toISOString(),
+      stage: read('stage', 40) || 'unknown',
+      ok: payload?.ok !== false,
+      reason: read('reason', 60),
+      key: read('key', 80),
+      partyId: read('partyId', 80),
+      selfId: read('selfId', 80),
+      ownerId: read('ownerId', 80),
+      host: typeof payload?.host === 'boolean' ? payload.host : null,
+      enabled: typeof payload?.enabled === 'boolean' ? payload.enabled : null,
+      topic: read('topic', 160),
+      message: read('message', 220),
+      mapSlug: read('mapSlug', 80),
+      mapName: read('mapName', 120),
+      mode: read('mode', 40),
+      detail: read('detail', 240),
+      path: read('path', 120)
+    };
+
+    const fields = [];
+    for (const [key, value] of Object.entries(entry)) {
+      if (key === 'at' || value === '' || value === null) continue;
+      fields.push(`${key}=${JSON.stringify(value)}`);
+    }
+
+    console.log(`[announce] ${entry.at} ${fields.join(' ')}`);
+    return { ok: true, entry };
+  }
+
   health() {
     const needingNames = mapsNeedingNames(this.config.maps);
     return {
@@ -670,6 +706,17 @@ class Bridge {
 
     if (!this.authorized(req)) {
       this.sendJson(res, 401, { ok: false, message: 'Bad or missing bridge secret.' });
+      return;
+    }
+
+    if (req.method === 'POST' && path === '/announce-debug') {
+      try {
+        const body = await this.readBody(req);
+        const result = this.handleAnnounceDebug(body);
+        this.sendJson(res, 200, result);
+      } catch (error) {
+        this.sendJson(res, 400, { ok: false, message: error.message });
+      }
       return;
     }
 

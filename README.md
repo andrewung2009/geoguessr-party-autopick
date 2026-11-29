@@ -112,6 +112,21 @@ The message uses the same in-game chat websocket topic that GeoGuessr's own chat
 
 The toggle is in **GG Autopick -> Settings -> Announce the map and mode in GeoGuessr chat when a game starts** (on by default).
 
+### Chat announcement diagnostics
+
+The bridge userscript also posts each announcement step to the local bridge. Watch `logs/bridge.log` for lines beginning with `[announce]`:
+
+```
+[announce] ... stage="boot" path="/party/lobby/..." host=true enabled=true
+[announce] ... stage="game-started" key="..." message="Map: ... | Mode: ..."
+[announce] ... stage="chat-subscribed" topic="chat:InGame:TextMessages:..."
+[announce] ... stage="sent" key="..." topic="..." message="Map: ... | Mode: ..."
+```
+
+If no message appears in game, the last line usually says why: `reason="not-host"`, `reason="no-message"`, `reason="claimed-by-other"`, or `reason="socket-closed"`.
+
+The diagnostics toggle is in **GG Autopick -> Settings -> Log chat-announcement diagnostics to the bridge**. It is on by default. Diagnostics are only sent to the local bridge; they never include the GeoGuessr access token.
+
 ## Command format
 
 ```
