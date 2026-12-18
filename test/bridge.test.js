@@ -307,6 +307,36 @@ test('Blink cannot override a locked map default', () => {
   assert.equal(created.job.modeSource, 'locked');
 });
 
+test('forced modes override locked map defaults', () => {
+  const bridge = makeTestBridge();
+
+  const moved = bridge.createJob('ASW MOVEbarr');
+  assert.equal(moved.ok, true);
+  assert.equal(moved.job.mode, 'movebarr');
+  assert.equal(moved.job.modeLabel, 'MOVEbarr');
+  assert.equal(moved.job.modeSource, 'forced');
+
+  const nm = bridge.createJob('ASW NMbarr');
+  assert.equal(nm.ok, true);
+  assert.equal(nm.job.mode, 'nmbarr');
+  assert.equal(nm.job.modeLabel, 'NMbarr');
+
+  const nmpz = bridge.createJob('AMW NMPZbarr');
+  assert.equal(nmpz.ok, true);
+  assert.equal(nmpz.job.mode, 'nmpzbarr');
+  assert.equal(nmpz.job.modeLabel, 'NMPZbarr');
+});
+
+test('a remembered forced mode overrides later locked map defaults', () => {
+  const bridge = makeTestBridge();
+  bridge.createJob('NMbarr');
+
+  const result = bridge.createJob('ASW');
+  assert.equal(result.ok, true);
+  assert.equal(result.job.mode, 'nmbarr');
+  assert.equal(result.job.modeSource, 'forced');
+});
+
 test('Random NM is mode-only and remembers NM', () => {
   const bridge = makeTestBridge();
   const result = bridge.createJob('Random NM');

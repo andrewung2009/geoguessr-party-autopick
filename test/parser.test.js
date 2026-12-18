@@ -10,6 +10,8 @@ const {
   pickSearchResult,
   weightedRandomMap,
   modeFlags,
+  modeLabel,
+  isForcedMode,
   normalize
 } = require('../src/parser');
 const { loadMaps } = require('../src/config');
@@ -140,6 +142,28 @@ test('parses blink as a mode', () => {
   const withMap = parseCommand('ACW Blink');
   assert.equal(withMap.mapQuery, 'acw');
   assert.equal(withMap.mode, 'blink');
+});
+
+test('parses forced override modes', () => {
+  const cases = [
+    ['MOVEbarr', 'movebarr', 'move'],
+    ['NMbarr', 'nmbarr', 'nm'],
+    ['NMPZbarr', 'nmpzbarr', 'nmpz']
+  ];
+
+  for (const [token, mode, base] of cases) {
+    const alone = parseCommand(token);
+    assert.equal(alone.mapQuery, null);
+    assert.equal(alone.mode, mode);
+    assert.equal(modeLabel(mode), token);
+    assert.equal(isForcedMode(mode), true);
+    assert.equal(isForcedMode(base), false);
+    assert.deepEqual(modeFlags(mode), modeFlags(base));
+
+    const withMap = parseCommand(`ACW ${token}`);
+    assert.equal(withMap.mapQuery, 'acw');
+    assert.equal(withMap.mode, mode);
+  }
 });
 
 test('weighted random is deterministic with a fixed roll', () => {

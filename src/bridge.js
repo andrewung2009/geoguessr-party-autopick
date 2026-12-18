@@ -18,6 +18,7 @@ const {
   resolveMap,
   weightedRandomMap,
   modeLabel,
+  isForcedMode,
   normalize
 } = require('./parser');
 
@@ -70,8 +71,10 @@ class Bridge {
 
     let map = null;
     const explicitMode = parsed.mode;
+    const rememberedForced = !explicitMode && isForcedMode(this.lastMode);
+    const forcedMode = isForcedMode(explicitMode) || rememberedForced;
     let mode = parsed.mode;
-    let modeSource = parsed.mode ? 'explicit' : null;
+    let modeSource = parsed.mode ? (forcedMode ? 'forced' : 'explicit') : null;
     let ignoredRandom = false;
 
     if (parsed.mapQuery) {
@@ -143,7 +146,7 @@ class Bridge {
           mapId
         };
 
-        if (found.defaultMode) {
+        if (found.defaultMode && !forcedMode) {
           mode = found.defaultMode;
           modeSource = explicitMode ? 'locked' : 'default';
         }
@@ -152,7 +155,7 @@ class Bridge {
 
     if (!mode && this.lastMode) {
       mode = this.lastMode;
-      modeSource = 'remembered';
+      modeSource = isForcedMode(this.lastMode) ? 'forced' : 'remembered';
     }
 
     if (!map && !mode) {
@@ -328,7 +331,7 @@ class Bridge {
         mapId: found.mapId || ''
       };
 
-      if (found.defaultMode) mode = found.defaultMode;
+      if (found.defaultMode && !isForcedMode(mode)) mode = found.defaultMode;
     }
 
     if (!map && !mode) {

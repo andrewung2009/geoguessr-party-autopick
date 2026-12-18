@@ -101,6 +101,9 @@ Wheel of Names supports multiple wheels on one page, and the script works with t
    NM
    NMPZ
    Blink
+   MOVEbarr
+   NMbarr
+   NMPZbarr
    ```
 5. Rename Wheel 2 to `GeoGuessr Modes`.
 6. Click **Save**, then **Share**, and send the new single link.
@@ -125,6 +128,17 @@ Aliases: 50 50, 5050, fifty fifty
 ```
 
 So `50/50 NM` still applies **NMPZ**. The map's locked default wins.
+
+Forced entries override the lock:
+
+```
+Map: 50/50
+Full: A 50/50 World (NMPZ)
+Default: NMPZ | Wheel: MOVEbarr
+Final: MOVEbarr
+Why: Forced MOVEbarr overrides locked map default NMPZ
+Aliases: 50 50, 5050, fifty fifty
+```
 
 Blink shows:
 
@@ -195,6 +209,9 @@ Modes:
 - `nm` / `no move`
 - `nmpz`
 - `blink` / `blink mode` → 0.1s blink for both players + NMPZ; Move/NM/NMPZ turn it off
+- `MOVEbarr` → Move, always, even over a locked map default
+- `NMbarr` → NM, always, even over a locked map default
+- `NMPZbarr` → NMPZ, always, even over a locked map default
 
 Map shorthands and aliases come from the user's dashboard (`config/maps.json`). If a wheel entry is not configured, the script searches GeoGuessr by that name.
 
