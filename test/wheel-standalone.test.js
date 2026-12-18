@@ -51,9 +51,9 @@ test('generated wheel userscript has a config fingerprint', () => {
   assert.match(api.CONFIG_FINGERPRINT, /^[a-f0-9]{12}$/);
   assert.equal(api.CONFIG_MAP_COUNT, maps.length);
   assert.equal(api.COUNTRY_COUNT, built.countries.length);
-  assert.equal(api.SCRIPT_VERSION, '1.9.0');
+  assert.equal(api.SCRIPT_VERSION, '1.10.0');
   assert.ok(built.source.includes(api.CONFIG_FINGERPRINT));
-  assert.ok(built.source.includes('@version      1.9.0'));
+  assert.ok(built.source.includes('@version      1.10.0'));
 });
 
 test('wheel script embeds the Explorer country list', () => {
@@ -129,8 +129,29 @@ test('wheel script follows the dashboard default modes', () => {
     ARPZW: 'nmpz',
     '50/50': 'nmpz',
     AMW: 'move',
-    AMMW: 'move'
+    AMMW: 'move',
+    MOVEbarr: 'move',
+    NMbarr: 'nm',
+    NMPZbarr: 'nmpz'
   });
+});
+
+test('barr maps keep their locked default modes', () => {
+  const cases = [
+    ['MOVEbarr NM', 'Move', 'NM'],
+    ['NMbarr Blink', 'NM', 'Blink (0.1s)'],
+    ['NMPZbarr NM', 'NMPZ', 'NM']
+  ];
+
+  for (const [text, expected, wheel] of cases) {
+    const details = api.describeCommand(text);
+    assert.equal(details.map, text.split(' ')[0]);
+    assert.equal(details.defaultMode, expected);
+    assert.equal(details.finalMode, expected);
+    assert.equal(details.wheelMode, wheel);
+    assert.match(details.reason, /locked/);
+    assert.match(details.reason, /ignored/);
+  }
 });
 
 test('wheel script follows the dashboard weights', () => {
@@ -225,41 +246,6 @@ test('wheel script explains map conditions clearly', () => {
   const unlisted = api.describeCommand('Portugal');
   assert.equal(unlisted.listed, false);
   assert.match(unlisted.reason, /search/);
-});
-
-test('forced wheel modes override locked map defaults', () => {
-  const moved = api.describeCommand('ASW MOVEbarr');
-  assert.equal(moved.map, 'ASW');
-  assert.equal(moved.defaultMode, 'NMPZ');
-  assert.equal(moved.wheelMode, 'MOVEbarr');
-  assert.equal(moved.finalMode, 'MOVEbarr');
-  assert.match(moved.reason, /Forced MOVEbarr overrides locked map default NMPZ/);
-
-  const nm = api.describeCommand('AMW NMbarr');
-  assert.equal(nm.defaultMode, 'Move');
-  assert.equal(nm.wheelMode, 'NMbarr');
-  assert.equal(nm.finalMode, 'NMbarr');
-  assert.match(nm.reason, /Forced NMbarr overrides locked map default Move/);
-
-  const nmpz = api.describeCommand('AMW NMPZbarr');
-  assert.equal(nmpz.defaultMode, 'Move');
-  assert.equal(nmpz.wheelMode, 'NMPZbarr');
-  assert.equal(nmpz.finalMode, 'NMPZbarr');
-  assert.match(nmpz.reason, /Forced NMPZbarr overrides locked map default Move/);
-
-  const unlocked = api.describeCommand('comp NMbarr');
-  assert.equal(unlocked.defaultMode, null);
-  assert.equal(unlocked.finalMode, 'NMbarr');
-  assert.match(unlocked.reason, /Forced NMbarr/);
-
-  for (const [text, mode] of [
-    ['MOVEbarr', 'movebarr'],
-    ['NMbarr', 'nmbarr'],
-    ['NMPZbarr', 'nmpzbarr']
-  ]) {
-    const classified = api.classifyWheelResult(text);
-    assert.equal(classified.mode, mode);
-  }
 });
 
 test('wheel script handles the Random country entry', () => {

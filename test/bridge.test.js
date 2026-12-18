@@ -279,6 +279,9 @@ test('map-only commands use the map default mode', () => {
     ['ASW', 'nmpz'],
     ['ARPZW', 'nmpz'],
     ['50/50', 'nmpz'],
+    ['MOVEbarr', 'move'],
+    ['NMbarr', 'nm'],
+    ['NMPZbarr', 'nmpz'],
     ['comp', null]
   ];
 
@@ -307,34 +310,20 @@ test('Blink cannot override a locked map default', () => {
   assert.equal(created.job.modeSource, 'locked');
 });
 
-test('forced modes override locked map defaults', () => {
-  const bridge = makeTestBridge();
+test('barr maps keep their locked modes against explicit modes', () => {
+  const bridge = new Bridge(loadConfig());
+  const cases = [
+    ['MOVEbarr NM', 'move'],
+    ['NMbarr Blink', 'nm'],
+    ['NMPZbarr NM', 'nmpz']
+  ];
 
-  const moved = bridge.createJob('ASW MOVEbarr');
-  assert.equal(moved.ok, true);
-  assert.equal(moved.job.mode, 'movebarr');
-  assert.equal(moved.job.modeLabel, 'MOVEbarr');
-  assert.equal(moved.job.modeSource, 'forced');
-
-  const nm = bridge.createJob('ASW NMbarr');
-  assert.equal(nm.ok, true);
-  assert.equal(nm.job.mode, 'nmbarr');
-  assert.equal(nm.job.modeLabel, 'NMbarr');
-
-  const nmpz = bridge.createJob('AMW NMPZbarr');
-  assert.equal(nmpz.ok, true);
-  assert.equal(nmpz.job.mode, 'nmpzbarr');
-  assert.equal(nmpz.job.modeLabel, 'NMPZbarr');
-});
-
-test('a remembered forced mode overrides later locked map defaults', () => {
-  const bridge = makeTestBridge();
-  bridge.createJob('NMbarr');
-
-  const result = bridge.createJob('ASW');
-  assert.equal(result.ok, true);
-  assert.equal(result.job.mode, 'nmbarr');
-  assert.equal(result.job.modeSource, 'forced');
+  for (const [text, expected] of cases) {
+    const created = bridge.createJob(text);
+    assert.equal(created.ok, true, text);
+    assert.equal(created.job.mode, expected, text);
+    assert.equal(created.job.modeSource, 'locked', text);
+  }
 });
 
 test('Random NM is mode-only and remembers NM', () => {

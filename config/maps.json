@@ -525,6 +525,41 @@
         "indoor world"
       ],
       "weight": 1
+    },
+    {
+      "shorthand": "MOVEbarr",
+      "geoguessrName": "MOVEbarr",
+      "mapId": "6abb9bcde80a04edc325d664",
+      "defaultMode": "move",
+      "aliases": [
+        "movebarr",
+        "move barr"
+      ],
+      "weight": 1
+    },
+    {
+      "shorthand": "NMbarr",
+      "geoguessrName": "NMbarr",
+      "mapId": "6abb9a899b6a337c166ffc4d",
+      "defaultMode": "nm",
+      "aliases": [
+        "nmbarr",
+        "nm barr",
+        "no move barr"
+      ],
+      "weight": 1
+    },
+    {
+      "shorthand": "NMPZbarr",
+      "geoguessrName": "NMPZbarr",
+      "mapId": "6abb9adbd2570a5ccc241091",
+      "defaultMode": "nmpz",
+      "aliases": [
+        "nmpzbarr",
+        "nmpz barr",
+        "no move no pan no zoom barr"
+      ],
+      "weight": 1
     }
   ]
 }

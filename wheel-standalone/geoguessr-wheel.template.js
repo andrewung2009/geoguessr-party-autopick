@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoGuessr Wheel Autopick
 // @namespace    https://geoguessr-party-autopick.local/wheel
-// @version      1.9.0
+// @version      1.10.0
 // @description  Apply a GeoGuessr party map and mode from a Wheel of Names result.
 // @updateURL    https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
 // @downloadURL  https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/wheel-standalone/geoguessr-wheel.user.js
@@ -26,7 +26,7 @@
   const IS_WHEEL = /(^|\.)wheelofnames\.com$/i.test(location.hostname);
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
 
-  const SCRIPT_VERSION = '1.9.0';
+  const SCRIPT_VERSION = '1.10.0';
   const MAPS = __MAP_DATA__;
   const COUNTRIES = __COUNTRIES_DATA__;
   const COUNTRY_COUNT = __COUNTRY_COUNT__;
@@ -37,37 +37,22 @@
     move: ['move', 'moving', 'mv'],
     nm: ['nm', 'no move', 'nomove', 'no moving'],
     nmpz: ['nmpz', 'no move no pan no zoom', 'no move no pan', 'no pan no zoom'],
-    blink: ['blink', 'blink mode'],
-    movebarr: ['movebarr'],
-    nmbarr: ['nmbarr'],
-    nmpzbarr: ['nmpzbarr']
+    blink: ['blink', 'blink mode']
   };
 
   const MODE_LABELS = {
     move: 'Move',
     nm: 'NM',
     nmpz: 'NMPZ',
-    blink: 'Blink (0.1s)',
-    movebarr: 'MOVEbarr',
-    nmbarr: 'NMbarr',
-    nmpzbarr: 'NMPZbarr'
+    blink: 'Blink (0.1s)'
   };
 
   const MODE_FLAGS = {
     move: { forbidMoving: false, forbidZooming: false, forbidRotating: false },
     nm: { forbidMoving: true, forbidZooming: false, forbidRotating: false },
     nmpz: { forbidMoving: true, forbidZooming: true, forbidRotating: true },
-    blink: { forbidMoving: true, forbidZooming: true, forbidRotating: true },
-    movebarr: { forbidMoving: false, forbidZooming: false, forbidRotating: false },
-    nmbarr: { forbidMoving: true, forbidZooming: false, forbidRotating: false },
-    nmpzbarr: { forbidMoving: true, forbidZooming: true, forbidRotating: true }
+    blink: { forbidMoving: true, forbidZooming: true, forbidRotating: true }
   };
-
-  const FORCED_MODES = new Set(['movebarr', 'nmbarr', 'nmpzbarr']);
-
-  function isForcedMode(mode) {
-    return FORCED_MODES.has(String(mode || '').toLowerCase());
-  }
 
   const ACTIVE_PARTY_URL = '/api/v4/parties/v2/active';
   const GAME_SETTINGS_URL = '/api/v4/parties/v2/game-settings';
@@ -441,7 +426,6 @@
 
     const wheelMode = parsed.mode ? modeLabel(parsed.mode) : null;
     const isBlink = parsed.mode === 'blink';
-    const isForced = isForcedMode(parsed.mode);
 
     if (options.randomCountry && parsed.mapQuery) {
       const country = COUNTRIES.find(
@@ -455,9 +439,7 @@
           finalMode = 'Blink (0.1s + NMPZ)';
           reason = 'Random Explorer country + Blink 0.1s + NMPZ';
         } else if (wheelMode) {
-          reason = isForced
-            ? `Random Explorer country; forced ${wheelMode}`
-            : `Random Explorer country; ${wheelMode} mode`;
+          reason = `Random Explorer country; ${wheelMode} mode`;
         }
 
         return {
@@ -526,21 +508,16 @@
     let reason = 'No mode given; keep the current mode';
 
     if (defaultMode) {
-      if (isForced) {
-        finalMode = wheelMode;
-        reason = `Forced ${wheelMode} overrides locked map default ${defaultMode}`;
-      } else {
-        finalMode = defaultMode;
-        reason = wheelMode
-          ? `Map default ${defaultMode} is locked; wheel ${wheelMode} ignored`
-          : `Map default ${defaultMode} applied`;
-      }
+      finalMode = defaultMode;
+      reason = wheelMode
+        ? `Map default ${defaultMode} is locked; wheel ${wheelMode} ignored`
+        : `Map default ${defaultMode} applied`;
     } else if (isBlink) {
       finalMode = 'Blink (0.1s + NMPZ)';
       reason = 'Blink sets 0.1s for both players + NMPZ';
     } else if (wheelMode) {
       finalMode = wheelMode;
-      reason = isForced ? `Forced ${wheelMode} from the wheel` : `Explicit ${wheelMode} from the wheel`;
+      reason = `Explicit ${wheelMode} from the wheel`;
     }
 
     return {
@@ -604,12 +581,12 @@
             mapId: found.mapId || mapCache[found.shorthand] || '',
             defaultMode: found.defaultMode || ''
           };
-          if (found.defaultMode && !isForcedMode(mode)) mode = found.defaultMode;
+          if (found.defaultMode) mode = found.defaultMode;
         }
       }
     }
 
-    if (map && map.defaultMode && !isForcedMode(mode)) mode = map.defaultMode;
+    if (map && map.defaultMode) mode = map.defaultMode;
 
     if (!map && !mode) {
       throw new Error(`Could not understand "${text}".`);
@@ -1599,8 +1576,7 @@
     if (mapLabel) mapLabel.textContent = map ? map.text : 'none';
 
     let modeText = mode ? mode.text || modeLabel(mode.mode) : 'current';
-    // Forced modes override any locked map default.
-    if (!(mode && isForcedMode(mode.mode)) && map) {
+    if (map) {
       const resolved = resolveMap(map.text, MAP_INDEX);
       if (resolved.map && resolved.map.defaultMode) {
         modeText = `${modeLabel(resolved.map.defaultMode)} (locked)`;

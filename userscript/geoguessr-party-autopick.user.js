@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoGuessr Party Autopick
 // @namespace    https://geoguessr-party-autopick.local
-// @version      1.2.0
+// @version      1.2.1
 // @description  Applies GeoGuessr party map + movement settings from the local bridge.
 // @updateURL    https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/userscript/geoguessr-party-autopick.user.js
 // @downloadURL  https://raw.githubusercontent.com/andrewung2009/geoguessr-party-autopick/main/userscript/geoguessr-party-autopick.user.js
@@ -27,16 +27,13 @@
   const SEARCH_URL = '/api/v3/search/map';
   const SEARCH_V4_URL = '/api/v4/map-search';
   const IS_GEO = /(^|\.)geoguessr\.com$/i.test(location.hostname);
-  const SCRIPT_VERSION = '1.2.0';
+  const SCRIPT_VERSION = '1.2.1';
 
   const MODE_FLAGS = {
     move: { forbidMoving: false, forbidZooming: false, forbidRotating: false },
     nm: { forbidMoving: true, forbidZooming: false, forbidRotating: false },
     nmpz: { forbidMoving: true, forbidZooming: true, forbidRotating: true },
-    blink: { forbidMoving: true, forbidZooming: true, forbidRotating: true },
-    movebarr: { forbidMoving: false, forbidZooming: false, forbidRotating: false },
-    nmbarr: { forbidMoving: true, forbidZooming: false, forbidRotating: false },
-    nmpzbarr: { forbidMoving: true, forbidZooming: true, forbidRotating: true }
+    blink: { forbidMoving: true, forbidZooming: true, forbidRotating: true }
   };
 
   let bridgeUrl = getValue('bridgeUrl', DEFAULT_BRIDGE_URL);

@@ -142,9 +142,6 @@ The standalone wheel script has the same reporting under its **Log: on/off** bad
 | `NM` | movement only, map unchanged |
 | `aarw move` | An Arbitrary Rural World + Move |
 | `world nmpz` | World + NMPZ |
-| `ASW MOVEbarr` | A Skewed World + Move, forced over the locked NMPZ default |
-| `AMW NMbarr` | A Moving World + NM, forced over the locked Move default |
-| `comp NMPZbarr` | A Competitive World + NMPZ, forced |
 | `Malaysia blink` | Malaysia + 0.1s blink + NMPZ |
 | `random NM` | map unchanged; NM applied and remembered |
 | `Portugal` (after `random NM`) | Portugal searched on GeoGuessr + remembered NM |
@@ -159,9 +156,6 @@ Modes:
 - `nm` / `no move` -> no moving, zooming and rotating allowed
 - `nmpz` -> no moving, no panning, no zooming
 - `blink` / `blink mode` -> 0.1s blink for both players + NMPZ; other modes turn blink off
-- `movebarr` / `MOVEbarr` -> Move, always, even over a locked map default
-- `nmbarr` / `NMbarr` -> NM, always, even over a locked map default
-- `nmpzbarr` / `NMPZbarr` -> NMPZ, always, even over a locked map default
 
 If a single token is a mode word, it is treated as movement-only.
 
@@ -201,8 +195,11 @@ Each map can have a default mode used when the message only names the map:
 - `ASW` -> A Skewed World + NMPZ
 - `ARPZW` -> A Random Pan & Zoom World + NMPZ
 - `50/50` -> 50/50 world + NMPZ
+- `MOVEbarr` -> MOVEbarr + Move
+- `NMbarr` -> NMbarr + NM
+- `NMPZbarr` -> NMPZbarr + NMPZ
 
-Default modes are locked. `AMW NM` still applies Move, and `ASW Blink` still applies NMPZ. The regular mode wheel entries cannot override these maps. Use the forced entries `MOVEbarr`, `NMbarr`, or `NMPZbarr` when you want to override a locked default no matter what. In the Discord flow, a forced mode is remembered, so a later map-only command keeps overriding map defaults until another mode is set. Maps with no default mode keep the current movement setting or use an explicit/remembered mode.
+Default modes are locked. `AMW NM` still applies Move, and `ASW Blink` still applies NMPZ. The mode wheel cannot override these maps. Maps with no default mode keep the current movement setting or use an explicit/remembered mode.
 
 To select **A Moving World** by name, use `amw`, `YB`, or `A Moving World NM`; a bare `moving` is treated as the mode.
 

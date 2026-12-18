@@ -101,9 +101,6 @@ Wheel of Names supports multiple wheels on one page, and the script works with t
    NM
    NMPZ
    Blink
-   MOVEbarr
-   NMbarr
-   NMPZbarr
    ```
 5. Rename Wheel 2 to `GeoGuessr Modes`.
 6. Click **Save**, then **Share**, and send the new single link.
@@ -129,16 +126,7 @@ Aliases: 50 50, 5050, fifty fifty
 
 So `50/50 NM` still applies **NMPZ**. The map's locked default wins.
 
-Forced entries override the lock:
-
-```
-Map: 50/50
-Full: A 50/50 World (NMPZ)
-Default: NMPZ | Wheel: MOVEbarr
-Final: MOVEbarr
-Why: Forced MOVEbarr overrides locked map default NMPZ
-Aliases: 50 50, 5050, fifty fifty
-```
+The same locked behavior applies to `MOVEbarr` (always Move), `NMbarr` (always NM), and `NMPZbarr` (always NMPZ). For example, `MOVEbarr NM` still applies **Move**, and `NMbarr Blink` still applies **NM**.
 
 Blink shows:
 
@@ -159,7 +147,7 @@ Wheel of Names does not show its own **Copy this wheel** button on multi-wheel s
 
 1. Open the shared multi-wheel link.
 2. If the panel is collapsed, expand it with **+**.
-3. Check the panel shows `Maps: 47 | cfg: ...`.
+3. Check the panel shows `Maps: 50 | cfg: ...`.
 4. Click **Copy wheel**.
 5. The panel verifies how many wheels are loaded. If it says `Only 1 of 2 wheels loaded`, refresh and try again.
 6. A new editor tab opens with both wheels copied.
@@ -209,9 +197,6 @@ Modes:
 - `nm` / `no move`
 - `nmpz`
 - `blink` / `blink mode` → 0.1s blink for both players + NMPZ; Move/NM/NMPZ turn it off
-- `MOVEbarr` → Move, always, even over a locked map default
-- `NMbarr` → NM, always, even over a locked map default
-- `NMPZbarr` → NMPZ, always, even over a locked map default
 
 Map shorthands and aliases come from the user's dashboard (`config/maps.json`). If a wheel entry is not configured, the script searches GeoGuessr by that name.
 
